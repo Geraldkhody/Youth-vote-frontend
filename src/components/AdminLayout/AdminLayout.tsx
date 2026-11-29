@@ -7,6 +7,8 @@ const NAV_ITEMS = [
   { to: '/admin/nominations', label: 'Nominations', Icon: NominationsIcon },
   { to: '/admin/nominees', label: 'Nominees', Icon: NomineesIcon },
   { to: '/admin/categories', label: 'Categories', Icon: CategoriesIcon },
+  { to: '/admin/voting', label: 'Voting settings', Icon: VotingIcon },
+  { to: '/admin/transactions', label: 'Transactions', Icon: TransactionsIcon },
   { to: '/admin/audit-log', label: 'Audit log', Icon: AuditIcon },
 ]
 
@@ -148,6 +150,26 @@ function CategoriesIcon(props: SVGProps<SVGSVGElement>) {
       <rect x="13" y="3" width="8" height="8" rx="1.5" />
       <rect x="3" y="13" width="8" height="8" rx="1.5" />
       <rect x="13" y="13" width="8" height="8" rx="1.5" />
+    </svg>
+  )
+}
+
+function VotingIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+      <rect x="3" y="4" width="13" height="17" rx="1.5" />
+      <path d="M7 9h5M7 13h5M7 17h3" strokeLinecap="round" />
+      <circle cx="18" cy="17" r="4" />
+      <path d="M16.3 17l1.2 1.2 2.2-2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function TransactionsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+      <path d="M3 10h18M3 10l3-5h12l3 5M3 10v9a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 15h2M14 15h2" strokeLinecap="round" />
     </svg>
   )
 }

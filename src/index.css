@@ -280,7 +280,41 @@ select:disabled {
 }
 
 .status-badge--rejected,
-.status-badge--inactive {
+.status-badge--inactive,
+.status-badge--failed,
+.status-badge--cancelled {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+.status-badge--success {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+/* --- Voting state badges (admin voting settings page) --- */
+
+.status-badge--not_scheduled {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.status-badge--upcoming {
+  background: var(--color-info-light);
+  color: var(--color-info);
+}
+
+.status-badge--open {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.status-badge--paused {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.status-badge--closed {
   background: var(--color-danger-light);
   color: var(--color-danger);
 }

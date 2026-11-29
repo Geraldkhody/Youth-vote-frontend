@@ -1,0 +1,44 @@
+.summary {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.summary strong {
+  color: var(--color-text);
+}
+
+.refreshRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.autoRefreshLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.needsReview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.reviewReason {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.callbackState {
+  display: block;
+}

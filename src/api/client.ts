@@ -84,6 +84,47 @@ export interface AuditLogEntry {
   created_at: string
 }
 
+export type VotingState = 'not_scheduled' | 'upcoming' | 'open' | 'paused' | 'closed'
+
+export interface VotingStatus {
+  state: VotingState
+  is_open: boolean
+  vote_fee_pesewas: number
+  vote_fee_display: string
+  voting_opens_at: string | null
+  voting_closes_at: string | null
+}
+
+export interface VotingSettings {
+  id: number
+  vote_fee_pesewas: number
+  voting_opens_at: string | null
+  voting_closes_at: string | null
+  voting_paused: boolean
+  updated_at: string | null
+  updated_by: number | null
+}
+
+export type TransactionStatus = 'pending' | 'success' | 'failed' | 'cancelled'
+
+export interface TransactionSummary {
+  reference: string
+  nominee_code: string | null
+  nominee_name: string | null
+  quantity: number
+  amount_cedis: string
+  status: TransactionStatus
+  needs_review: boolean
+  review_reason: string | null
+  last_status_outcome: string | null
+  last_status_note: string | null
+  callback_sent_at: string | null
+  callback_attempts: number
+  created_at: string
+  phone: string
+  minutes_since_fulfilment: number | null
+}
+
 export interface NominationInput {
   category_id: number
   nominee_name: string
@@ -180,6 +221,50 @@ export function createNomination(input: NominationInput): Promise<Nomination> {
 
 export function getNominees(categoryId: number): Promise<NomineeSummary[]> {
   return request(`/api/nominees?category_id=${categoryId}`)
+}
+
+// --- Voting status (public) ---
+
+export function getVotingStatus(): Promise<VotingStatus> {
+  return request('/api/voting/status')
+}
+
+// --- Admin: voting settings ---
+
+export function getVotingSettings(): Promise<VotingSettings> {
+  return request('/api/admin/voting-settings')
+}
+
+export function updateVotingSettings(input: {
+  vote_fee_cedis?: string
+  voting_opens_at?: string | null
+  voting_closes_at?: string | null
+}): Promise<VotingSettings> {
+  return request('/api/admin/voting-settings', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export function pauseVoting(): Promise<VotingSettings> {
+  return request('/api/admin/voting/pause', { method: 'POST' })
+}
+
+export function resumeVoting(): Promise<VotingSettings> {
+  return request('/api/admin/voting/resume', { method: 'POST' })
+}
+
+// --- Admin: transactions ---
+
+export function getTransactions(
+  params: { status?: string; needs_review?: boolean; callback_overdue?: boolean } = {},
+): Promise<TransactionSummary[]> {
+  const query = new URLSearchParams()
+  if (params.status) query.set('status', params.status)
+  if (params.needs_review) query.set('needs_review', '1')
+  if (params.callback_overdue) query.set('callback_overdue', '1')
+  const queryString = query.toString()
+  return request(`/api/admin/transactions${queryString ? `?${queryString}` : ''}`)
 }
 
 // --- Auth ---

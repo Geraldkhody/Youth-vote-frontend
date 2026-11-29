@@ -6,13 +6,22 @@ import * as client from '../../api/client'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
-  return { ...actual, getCategories: vi.fn() }
+  return { ...actual, getCategories: vi.fn(), getVotingStatus: vi.fn() }
 })
 
 const mockedGetCategories = client.getCategories as ReturnType<typeof vi.fn>
+const mockedGetVotingStatus = client.getVotingStatus as ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   mockedGetCategories.mockReset()
+  mockedGetVotingStatus.mockReset().mockResolvedValue({
+    state: 'open',
+    is_open: true,
+    vote_fee_pesewas: 100,
+    vote_fee_display: 'GH₵1.00',
+    voting_opens_at: '2026-11-25T00:00:00Z',
+    voting_closes_at: '2026-11-30T23:59:00Z',
+  })
 })
 
 function renderHomePage() {
@@ -50,6 +59,21 @@ describe('HomePage', () => {
     renderHomePage()
 
     expect(await screen.findByText(/categories will be published here soon/i)).toBeInTheDocument()
+  })
+
+  it('shows the vote fee from the API, not a hard-coded amount', async () => {
+    mockedGetCategories.mockResolvedValue([])
+    mockedGetVotingStatus.mockResolvedValue({
+      state: 'open',
+      is_open: true,
+      vote_fee_pesewas: 250,
+      vote_fee_display: 'GH₵2.50',
+      voting_opens_at: '2026-11-25T00:00:00Z',
+      voting_closes_at: '2026-11-30T23:59:00Z',
+    })
+    renderHomePage()
+
+    expect(await screen.findAllByText(/GH₵2\.50/)).not.toHaveLength(0)
   })
 
   it('renders a complete hero with no photo files present, falling back to the SVG illustration', async () => {

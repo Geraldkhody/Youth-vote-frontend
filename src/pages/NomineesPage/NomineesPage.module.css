@@ -84,17 +84,48 @@
   text-align: center;
 }
 
+.nomineeInitials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-light);
+  color: var(--brand);
+  font-weight: 700;
+  margin-bottom: var(--space-3);
+}
+
 .nomineeCode {
-  display: inline-block;
+  display: block;
   font-weight: 700;
   color: var(--brand);
-  margin-bottom: var(--space-1);
+  margin: var(--space-1) 0;
 }
 
 .nomineeCard h3 {
   font-size: 1.05rem;
   margin: 0;
   color: var(--ink);
+}
+
+.copyButton {
+  margin-top: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  border-color: var(--brand);
+  color: var(--brand);
 }
 
 @media (min-width: 640px) {

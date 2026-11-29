@@ -1,13 +1,44 @@
 import { useEffect, useState } from 'react'
 import { useCategories } from '../../hooks/useCategories'
+import { useVotingStatus } from '../../hooks/useVotingStatus'
 import { getNominees, ApiError, type NomineeSummary, type Category } from '../../api/client'
 import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
+import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
 import { StarIcon } from '../../components/illustrations/StarIcon/StarIcon'
 import { Button } from '../../components/ui/Button/Button'
 import styles from './NomineesPage.module.css'
 
+function initialsFor(fullName: string): string {
+  const words = fullName.trim().split(/\s+/)
+  const first = words[0]?.[0] ?? ''
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
+
+function CopyCodeButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false)
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard access can be blocked (permissions, insecure context);
+      // the code is already shown on screen, so this is a soft failure.
+    }
+  }
+
+  return (
+    <button type="button" className={styles.copyButton} onClick={handleCopy}>
+      {copied ? 'Copied' : `Copy code ${code}`}
+    </button>
+  )
+}
+
 export function NomineesPage() {
   const { categories, loading, error } = useCategories()
+  const { status, loading: statusLoading, error: statusError } = useVotingStatus()
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
   const [nominees, setNominees] = useState<NomineeSummary[]>([])
   const [nomineesLoading, setNomineesLoading] = useState(false)
@@ -29,6 +60,7 @@ export function NomineesPage() {
 
       <section className={styles.container}>
         <h1 className={styles.heading}>Nominees</h1>
+        <VotingBanner status={status} loading={statusLoading} error={statusError} />
 
         {!selectedCategory && (
           <>
@@ -75,8 +107,12 @@ export function NomineesPage() {
               <div className={styles.nomineeGrid}>
                 {nominees.map((nominee) => (
                   <div className={styles.nomineeCard} key={nominee.id}>
-                    <span className={styles.nomineeCode}>{nominee.code}</span>
+                    <span className={styles.nomineeInitials} aria-hidden="true">
+                      {initialsFor(nominee.full_name)}
+                    </span>
                     <h3>{nominee.full_name}</h3>
+                    <span className={styles.nomineeCode}>{nominee.code}</span>
+                    <CopyCodeButton code={nominee.code} />
                   </div>
                 ))}
               </div>

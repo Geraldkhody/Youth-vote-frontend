@@ -2,6 +2,25 @@
 
 Backend verified running at `http://127.0.0.1:5001` on 2026-11-01.
 
+## Voting status / settings / transactions (verified 2026-11-29)
+
+The backend was live on **`http://127.0.0.1:5000`** this session (not 5001 — `vite.config.ts`'s dev proxy already targets `5000`, which matches). All shapes below were confirmed both by live request and by reading the route/model source.
+
+| Endpoint | Tested | Status | Shape matches contract |
+|---|---|---|---|
+| `GET /api/voting/status` | yes | 200 | yes — `{state, is_open, vote_fee_pesewas, vote_fee_display, voting_opens_at, voting_closes_at}`. Dates are ISO text ending in `Z` (UTC) |
+| `GET /api/admin/voting-settings` (no token) | yes | 401 | `{"error": "authentication required"}` — code-reviewed for the 200 shape: `{id, vote_fee_pesewas, voting_opens_at, voting_closes_at, voting_paused, updated_at, updated_by}`. **No `state` field here** — the admin settings endpoint doesn't compute voting state, only the public `/api/voting/status` does. **No "last updated by" admin name** — `updated_by` is just an admin id (int or null), not a name. See DECISIONS. |
+| `PATCH /api/admin/voting-settings` | code-reviewed | — | Body takes `vote_fee_cedis` (string/number cedis, e.g. `"1.50"`), `voting_opens_at`/`voting_closes_at` (ISO text, assumed UTC if no offset given). Rejects fee ≤ 0 and `closes_at <= opens_at` with `400 {"error": "..."}`. Fee can change while voting is open; it only affects new transactions. |
+| `POST /api/admin/voting/pause`, `POST /api/admin/voting/resume` | code-reviewed | — | No body. Both return the updated settings. Idempotent (pausing an already-paused row is a no-op, same for resume). |
+| `GET /api/admin/transactions` (no token) | yes | 401 | `{"error": "authentication required"}` — code-reviewed for the 200 shape: array of `{reference, nominee_code, nominee_name, quantity, amount_cedis, status, needs_review, review_reason, last_status_outcome, last_status_note, callback_sent_at, callback_attempts, created_at, phone, minutes_since_fulfilment}`. `status` is one of `pending`/`success`/`failed`/`cancelled`. Phone is pre-masked by the server (`***...123`), already safe to render as-is. Supports `?status=`, `?needs_review=1`, `?callback_overdue=1` query filters. **No `id` field** in the summary — `reference` is the unique row key for React lists. |
+| `GET /api/admin/transactions/search?phone=...` | yes | **404** | Route does not exist on the backend. Per the brief: hid the phone search box, listed under DECISIONS. |
+
+## DECISIONS (this task)
+
+- `/api/admin/transactions/search` does not exist (confirmed with a live 404, not just missing from the route list) — the Transactions page has no phone search box.
+- The admin voting-settings response has no computed `state` and no admin name for "last updated by". The Voting Settings page therefore also calls the public `GET /api/voting/status` to get `state`/`vote_fee_display` for the status block, and shows "last updated" as just the timestamp (no admin name, since the API doesn't return one).
+- Transaction summaries have no `id`, only `reference` — used as the React list key and the row's natural identifier everywhere in the UI.
+
 ## Public endpoints (live-tested)
 
 | Endpoint | Tested | Status | Shape matches contract |

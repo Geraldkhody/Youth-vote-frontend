@@ -6,11 +6,15 @@ import { AdminLayout } from './components/AdminLayout/AdminLayout'
 import { HomePage } from './pages/HomePage/HomePage'
 import { NominatePage } from './pages/NominatePage/NominatePage'
 import { NomineesPage } from './pages/NomineesPage/NomineesPage'
+import { VotePage } from './pages/VotePage/VotePage'
+import { ResultsPage } from './pages/ResultsPage/ResultsPage'
 import { LoginPage } from './pages/admin/LoginPage/LoginPage'
 import { NominationsPage } from './pages/admin/NominationsPage/NominationsPage'
 import { NomineesPage as AdminNomineesPage } from './pages/admin/NomineesPage/NomineesPage'
 import { CategoriesPage } from './pages/admin/CategoriesPage/CategoriesPage'
 import { AuditLogPage } from './pages/admin/AuditLogPage/AuditLogPage'
+import { VotingSettingsPage } from './pages/admin/VotingSettingsPage/VotingSettingsPage'
+import { TransactionsPage } from './pages/admin/TransactionsPage/TransactionsPage'
 
 function NotFound() {
   return <p className="page-message">Page not found.</p>
@@ -24,6 +28,8 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/nominate" element={<NominatePage />} />
           <Route path="/nominees" element={<NomineesPage />} />
+          <Route path="/vote" element={<VotePage />} />
+          <Route path="/results" element={<ResultsPage />} />
           <Route path="/admin/login" element={<LoginPage />} />
           <Route
             path="/admin/nominations"
@@ -61,6 +67,26 @@ export function App() {
               <RequireAdmin>
                 <AdminLayout>
                   <AuditLogPage />
+                </AdminLayout>
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/voting"
+            element={
+              <RequireAdmin>
+                <AdminLayout>
+                  <VotingSettingsPage />
+                </AdminLayout>
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/transactions"
+            element={
+              <RequireAdmin>
+                <AdminLayout>
+                  <TransactionsPage />
                 </AdminLayout>
               </RequireAdmin>
             }

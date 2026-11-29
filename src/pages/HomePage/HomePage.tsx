@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useCategories } from '../../hooks/useCategories'
+import { useVotingStatus } from '../../hooks/useVotingStatus'
 import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
+import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
 import { HeroIllustration } from '../../components/illustrations/HeroIllustration/HeroIllustration'
 import { NominateIcon } from '../../components/illustrations/NominateIcon/NominateIcon'
 import { ReviewIcon } from '../../components/illustrations/ReviewIcon/ReviewIcon'
@@ -18,7 +20,7 @@ import { ImageCard } from '../../components/ui/ImageCard/ImageCard'
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader'
 import { Accordion } from '../../components/ui/Accordion/Accordion'
 import { Reveal } from '../../components/ui/Reveal/Reveal'
-import { EVENT_NAME, EVENT_TAGLINE, VOTING_NOTE } from '../../config'
+import { EVENT_NAME, EVENT_TAGLINE } from '../../config'
 import styles from './HomePage.module.css'
 
 const STEPS = [
@@ -39,25 +41,28 @@ const FEATURES = [
 
 const PAYMENT_METHODS = ['MTN MoMo', 'Telecel Cash', 'AT Money']
 
-const FAQ_ITEMS = [
-  { question: 'Does it cost anything to nominate someone?', answer: 'No. Nominating someone is completely free.' },
-  { question: 'How much does a vote cost?', answer: 'Each vote costs GH₵1.00, paid through Mobile Money.' },
-  {
-    question: 'Do I need internet access to vote?',
-    answer: 'No. Voting runs through the USSD menu, which works on any phone without internet.',
-  },
-  {
-    question: 'What happens after I submit a nomination?',
-    answer: 'The committee reviews every nomination before it is approved and published for voting.',
-  },
-  {
-    question: 'When will results be available?',
-    answer: 'Results are published after the voting period closes.',
-  },
-]
+function buildFaqItems(voteFeeDisplay: string) {
+  return [
+    { question: 'Does it cost anything to nominate someone?', answer: 'No. Nominating someone is completely free.' },
+    { question: 'How much does a vote cost?', answer: `Each vote costs ${voteFeeDisplay}, paid through Mobile Money.` },
+    {
+      question: 'Do I need internet access to vote?',
+      answer: 'No. Voting runs through the USSD menu, which works on any phone without internet.',
+    },
+    {
+      question: 'What happens after I submit a nomination?',
+      answer: 'The committee reviews every nomination before it is approved and published for voting.',
+    },
+    {
+      question: 'When will results be available?',
+      answer: 'Results are published after the voting period closes.',
+    },
+  ]
+}
 
 export function HomePage() {
   const { categories, loading, error } = useCategories()
+  const { status, loading: statusLoading, error: statusError } = useVotingStatus()
 
   return (
     <div className={styles.page}>
@@ -85,6 +90,10 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className={styles.container}>
+        <VotingBanner status={status} loading={statusLoading} error={statusError} />
+      </section>
+
       <Reveal as="section" className={`${styles.section} ${styles.container}`}>
         <div className={styles.pathsGrid}>
           <Card tone="brand" className={styles.pathCard}>
@@ -101,11 +110,17 @@ export function HomePage() {
             <span className={styles.pathEyebrow}>Paid by Mobile Money</span>
             <h2 className={styles.pathHeading}>Vote for a nominee</h2>
             <p className={styles.pathText}>
-              Browse approved nominees, then cast your vote through the USSD menu. One vote, GH₵0.50.
+              Browse approved nominees, then cast your vote through the USSD menu.{' '}
+              {statusLoading || !status ? 'Each vote has a fee.' : `Each vote costs ${status.vote_fee_display}.`}
             </p>
-            <Button to="/nominees" variant="primary">
-              Browse nominees
-            </Button>
+            <div className={styles.pathActions}>
+              <Button to="/nominees" variant="primary">
+                Browse nominees
+              </Button>
+              <Button to="/vote" variant="secondary">
+                How voting works
+              </Button>
+            </div>
           </Card>
         </div>
       </Reveal>
@@ -171,13 +186,19 @@ export function HomePage() {
             heading="Questions, answered"
             support="Everything you need to know about nominating and voting."
           />
-          <Accordion items={FAQ_ITEMS} />
+          <Accordion items={buildFaqItems(status?.vote_fee_display ?? 'the live fee shown on the Vote page')} />
         </div>
       </Reveal>
 
       <section className={styles.closingBand}>
         <div className={styles.container}>
-          <h2 className={styles.closingHeading}>{VOTING_NOTE}</h2>
+          <h2 className={styles.closingHeading}>
+            {statusLoading || !status
+              ? 'Nominations are open now. Voting details are shown above once confirmed.'
+              : status.state === 'open'
+                ? `Voting is open now — cast your vote for ${status.vote_fee_display} per vote.`
+                : 'Nominations are open now. Check the voting status above for when voting opens.'}
+          </h2>
           <Button to="/nominate" variant="accent">
             Nominate someone
           </Button>

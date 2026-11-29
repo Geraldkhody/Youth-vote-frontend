@@ -1,4 +1,4 @@
-export type Status = 'pending' | 'approved' | 'rejected' | 'active' | 'inactive'
+export type Status = 'pending' | 'approved' | 'rejected' | 'active' | 'inactive' | 'success' | 'failed' | 'cancelled'
 
 const LABELS: Record<Status, string> = {
   pending: 'Pending',
@@ -6,6 +6,9 @@ const LABELS: Record<Status, string> = {
   rejected: 'Rejected',
   active: 'Active',
   inactive: 'Inactive',
+  success: 'Success',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
 }
 
 // Small glyphs, not just colour, so status is readable without colour vision.
@@ -13,8 +16,11 @@ const ICONS: Record<Status, string> = {
   pending: '●',
   approved: '✓',
   active: '✓',
+  success: '✓',
   rejected: '✕',
   inactive: '✕',
+  failed: '✕',
+  cancelled: '✕',
 }
 
 export function StatusBadge({ status }: { status: Status }) {
