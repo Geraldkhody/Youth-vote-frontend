@@ -3,6 +3,7 @@ import { useCategories } from '../../hooks/useCategories'
 import { useVotingStatus } from '../../hooks/useVotingStatus'
 import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
 import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
+import { UssdDialBlock } from '../../components/UssdDialBlock/UssdDialBlock'
 import { HeroIllustration } from '../../components/illustrations/HeroIllustration/HeroIllustration'
 import { NominateIcon } from '../../components/illustrations/NominateIcon/NominateIcon'
 import { ReviewIcon } from '../../components/illustrations/ReviewIcon/ReviewIcon'
@@ -121,6 +122,7 @@ export function HomePage() {
                 How voting works
               </Button>
             </div>
+            <UssdDialBlock />
           </Card>
         </div>
       </Reveal>

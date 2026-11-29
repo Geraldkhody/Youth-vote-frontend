@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
 import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
+import { UssdDialBlock } from '../../components/UssdDialBlock/UssdDialBlock'
 import { Card } from '../../components/ui/Card/Card'
 import { Button } from '../../components/ui/Button/Button'
 import { useVotingStatus } from '../../hooks/useVotingStatus'
@@ -24,8 +25,7 @@ export function VotePage() {
 
   const feeText = status?.vote_fee_display ?? 'the live fee shown on this page'
 
-  const steps = [
-    USSD_CODE ? `Dial ${USSD_CODE} on your phone.` : 'Dial the USSD code for this event on your phone.',
+  const otherSteps = [
     'Choose a category, or enter the nominee’s code directly if you already have it.',
     'Enter how many votes you want to buy.',
     'Confirm the amount shown on your phone.',
@@ -42,7 +42,11 @@ export function VotePage() {
 
         <Card className={styles.stepsCard}>
           <ol className={styles.stepsList}>
-            {steps.map((step) => (
+            <li>
+              {USSD_CODE ? `Dial ${USSD_CODE} on your phone.` : 'Dial the USSD code for this event on your phone.'}
+              <UssdDialBlock />
+            </li>
+            {otherSteps.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>

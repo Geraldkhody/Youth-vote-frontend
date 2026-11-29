@@ -1,5 +1,5 @@
 import type { VotingStatus } from '../../api/client'
-import { USSD_CODE } from '../../config'
+import { UssdDialBlock } from '../UssdDialBlock/UssdDialBlock'
 import { formatGmt } from '../../utils/formatDateTime'
 import styles from './VotingBanner.module.css'
 
@@ -30,8 +30,6 @@ export function VotingBanner({ status, loading, error }: VotingBannerProps) {
     )
   }
 
-  const dialLine = USSD_CODE ? ` Dial ${USSD_CODE} to vote.` : ''
-
   switch (status.state) {
     case 'not_scheduled':
       return (
@@ -48,7 +46,8 @@ export function VotingBanner({ status, loading, error }: VotingBannerProps) {
     case 'open':
       return (
         <div className={`${styles.banner} ${styles.open}`} role="status">
-          Voting is open. Closes {formatGmt(status.voting_closes_at)}.{dialLine}
+          Voting is open. Closes {formatGmt(status.voting_closes_at)}.
+          <UssdDialBlock />
         </div>
       )
     case 'paused':
