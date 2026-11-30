@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getTransactions, ApiError, type TransactionSummary, type TransactionStatus } from '../../../api/client'
 import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
 import { DataTable } from '../../../components/admin/DataTable/DataTable'
@@ -28,12 +28,15 @@ function callbackState(transaction: TransactionSummary): string {
 
 export function TransactionsPage() {
   const navigate = useNavigate()
+  // Lets other admin pages (e.g. Tallies) deep-link here pre-filtered, via
+  // ?needs_review=1 -- read once on mount, same as a bookmarked filter.
+  const [searchParams] = useSearchParams()
   const [transactions, setTransactions] = useState<TransactionSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [statusFilter, setStatusFilter] = useState<TransactionStatus | ''>('')
-  const [needsReviewOnly, setNeedsReviewOnly] = useState(false)
+  const [needsReviewOnly, setNeedsReviewOnly] = useState(searchParams.get('needs_review') === '1')
   const [callbackOverdueOnly, setCallbackOverdueOnly] = useState(false)
   const [autoRefresh, setAutoRefresh] = useState(true)
 

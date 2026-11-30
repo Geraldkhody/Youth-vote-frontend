@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/admin/categories', label: 'Categories', Icon: CategoriesIcon },
   { to: '/admin/voting', label: 'Voting settings', Icon: VotingIcon },
   { to: '/admin/transactions', label: 'Transactions', Icon: TransactionsIcon },
+  { to: '/admin/tallies', label: 'Tallies', Icon: TalliesIcon },
   { to: '/admin/audit-log', label: 'Audit log', Icon: AuditIcon },
 ]
 
@@ -170,6 +171,14 @@ function TransactionsIcon(props: SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
       <path d="M3 10h18M3 10l3-5h12l3 5M3 10v9a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-9" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M8 15h2M14 15h2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function TalliesIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+      <path d="M4 20V10M11 20V4M18 20v-7" strokeLinecap="round" />
     </svg>
   )
 }

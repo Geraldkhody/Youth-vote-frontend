@@ -5,6 +5,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { VotingSettingsPage } from './VotingSettingsPage'
 import { ToastProvider } from '../../../components/admin/Toast/Toast'
 import * as client from '../../../api/client'
+import { ApiError } from '../../../api/client'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -17,6 +18,8 @@ vi.mock('../../../api/client', async () => {
     resumeVoting: vi.fn(),
     getNominationSettings: vi.fn(),
     updateNominationSettings: vi.fn(),
+    getRankingSettings: vi.fn(),
+    updateRankingSettings: vi.fn(),
   }
 })
 
@@ -27,6 +30,8 @@ const mockedPauseVoting = client.pauseVoting as ReturnType<typeof vi.fn>
 const mockedResumeVoting = client.resumeVoting as ReturnType<typeof vi.fn>
 const mockedGetNominationSettings = client.getNominationSettings as ReturnType<typeof vi.fn>
 const mockedUpdateNominationSettings = client.updateNominationSettings as ReturnType<typeof vi.fn>
+const mockedGetRankingSettings = client.getRankingSettings as ReturnType<typeof vi.fn>
+const mockedUpdateRankingSettings = client.updateRankingSettings as ReturnType<typeof vi.fn>
 
 const BASE_SETTINGS = {
   id: 1,
@@ -62,6 +67,8 @@ beforeEach(() => {
   mockedResumeVoting.mockReset()
   mockedGetNominationSettings.mockReset().mockResolvedValue(BASE_NOMINATION_SETTINGS)
   mockedUpdateNominationSettings.mockReset()
+  mockedGetRankingSettings.mockReset().mockResolvedValue({ rankings_visible: true })
+  mockedUpdateRankingSettings.mockReset()
 })
 
 function renderPage() {
@@ -236,6 +243,46 @@ describe('VotingSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: /save closing time/i }))
 
     expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closes_at: '2026-12-10T09:30:00' })
+  })
+
+  it('requires confirmation before hiding rankings from the public', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show live rankings to the public/i))
+
+    expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
+    expect(screen.getByText(/votes are not affected/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /hide rankings/i }))
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_visible: false })
+  })
+
+  it('requires confirmation before showing rankings to the public', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show live rankings to the public/i))
+
+    expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /show rankings/i }))
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_visible: true })
+  })
+
+  it('shows the server\'s message when hiding rankings is refused', async () => {
+    mockedUpdateRankingSettings.mockRejectedValue(new ApiError('Something went wrong.', 500))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show live rankings to the public/i))
+    await user.click(screen.getByRole('button', { name: /hide rankings/i }))
+
+    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument()
   })
 
   it('clears the nomination closing time', async () => {

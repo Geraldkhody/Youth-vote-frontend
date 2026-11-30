@@ -15,7 +15,7 @@ The backend was live on **`http://127.0.0.1:5000`** this session (not 5001 — `
 | `GET /api/admin/transactions` (no token) | yes | 401 | `{"error": "authentication required"}` — code-reviewed for the 200 shape: array of `{reference, nominee_code, nominee_name, quantity, amount_cedis, status, needs_review, review_reason, last_status_outcome, last_status_note, callback_sent_at, callback_attempts, created_at, phone, minutes_since_fulfilment}`. `status` is one of `pending`/`success`/`failed`/`cancelled`. Phone is pre-masked by the server (`***...123`), already safe to render as-is. Supports `?status=`, `?needs_review=1`, `?callback_overdue=1` query filters. **No `id` field** in the summary — `reference` is the unique row key for React lists. |
 | `GET /api/admin/transactions/search?phone=...` | yes | **404** | Route does not exist on the backend. Per the brief: hid the phone search box, listed under DECISIONS. |
 
-## DECISIONS (this task)
+## DECISIONS (voting status / settings / transactions task)
 
 - `/api/admin/transactions/search` does not exist (confirmed with a live 404, not just missing from the route list) — the Transactions page has no phone search box.
 - The admin voting-settings response has no computed `state` and no admin name for "last updated by". The Voting Settings page therefore also calls the public `GET /api/voting/status` to get `state`/`vote_fee_display` for the status block, and shows "last updated" as just the timestamp (no admin name, since the API doesn't return one).
@@ -56,3 +56,101 @@ No admin session could be established (see above), so these were verified by rea
 - `/api/audit-log` exists and is admin-gated, so the Audit log page is included (not skipped).
 - Nominee's full admin-only shape includes two fields beyond the contract (`deactivation_reason`, `created_at`); both are shown on the nominee detail page since they're useful and already present in the response.
 - Phone numbers are normalized server-side to `233XXXXXXXXX` on save; the frontend send users' phone numbers as typed and lets the backend normalize them, since `validatePhone` only needs to check the three accepted input formats before submit.
+
+## Live rankings & admin tallies (verified 2026-11-30)
+
+Step 0 verification for the rankings/tallies frontend work. No backend files
+were changed.
+
+### Method
+
+1. Read the backend source directly (authoritative for the exact field
+   names/types):
+   - `backend/app/routes/rankings.py`, `backend/app/services/rankings.py`
+   - `backend/app/routes/tallies_admin.py`, `backend/app/services/admin_tallies.py`
+   - `backend/app/services/pricing.py` (`format_cedis`)
+2. Started the real backend (`backend/.venv/Scripts/python.exe -m flask
+   --app run run --port 5001`) against the existing XAMPP/MariaDB dev
+   database (`youth_vote`, already running on port 3306) and hit it with
+   `curl`, per `CLAUDE.md` ("all manual testing uses port 5001"):
+   - `GET /api/admin/tallies` (no auth) → `401 {"error":"authentication required"}`.
+     Confirms the route, the `admin_required` guard, and the `{error: ...}`
+     shape the frontend's `ApiError` already expects.
+   - `GET /api/rankings` → `500`. The local dev database's `voting_settings`
+     table is missing the `nominations_closed`/`nominations_closes_at`
+     columns added by a pending migration that hasn't been applied to this
+     dev DB yet. Running `flask db upgrade` against the dev database is a
+     database change, which this session's permissions don't allow it to
+     make unsupervised, so I did not run it. I verified the `/api/rankings`
+     response shape from `app/services/rankings.py` and
+     `app/routes/rankings.py` source instead, which is straightforward (a
+     small, explicit `jsonify(...)` call with no hidden logic).
+   - Stopped the dev server afterward (killed the process on port 5001). No
+     other requests were made and no data was written.
+
+### Confirmed response shapes
+
+**`GET /api/rankings`** (public)
+- Hidden: `{"visible": false, "message": "Rankings are not available right now."}`
+- Visible: `{"visible": true, "generated_at": "<ISO UTC, Z-suffixed>", "categories": [{"id": int, "name": str, "nominees": [{"rank": int, "code": str, "full_name": str}]}]}`
+- No vote counts anywhere in this payload, by construction (`compute_public_rankings`).
+- `Cache-Control: public, max-age=30` header — irrelevant to the frontend's own 90s-ish poll.
+
+**`GET /api/admin/tallies?include_test=0|1`** (admin, bearer token)
+```
+{
+  "categories": [
+    {
+      "id": int, "name": str, "is_test": bool, "is_active": bool,
+      "total_votes": int, "successful_payments": int,
+      "vote_amount_cedis": "GH₵12.50",   // pre-formatted string, see DECISIONS
+      "nominees": [
+        { "rank": int, "code": str, "full_name": str, "is_active": bool,
+          "votes": int, "successful_payments": int }
+      ]
+    }
+  ],
+  "totals": {
+    "total_votes": int, "successful_payments": int, "vote_amount_cedis": "GH₵...",
+    "unconfirmed": { "count": int, "amount_cedis": "GH₵..." }
+  },
+  "integrity": {
+    "success_transactions_without_vote": int,
+    "votes_without_success_transaction": int,
+    "amount_mismatch_count": int,
+    "integrity_ok": bool
+  }
+}
+```
+
+**`GET`/`PATCH /api/admin/ranking-settings`** (admin) — `{"rankings_visible": bool}`.
+`PATCH` requires `{"rankings_visible": <bool>}` in the body; 400 with
+`{"error": "rankings_visible is required"}` / `{"error": "rankings_visible must be a boolean"}`
+for bad input.
+
+### DECISIONS (rankings/tallies task)
+
+- **Money fields are pre-formatted display strings, not numbers.**
+  `vote_amount_cedis` and `amount_cedis` are built with `format_cedis()`,
+  which already returns `"GH₵12.50"` — the same pattern as
+  `VotingStatus.vote_fee_display` the frontend already renders verbatim.
+  The frontend never reparses or recalculates these; they're rendered as-is.
+- **`include_test` is sent as the string `"0"`/`"1"`**, matching
+  `request.args.get("include_test")` on the backend, not a JSON boolean.
+- **No backend filter matches the integrity checks specifically.** The
+  integrity banner's "link to the Transactions page" links to the plain
+  `/admin/transactions` (no query filter), since none of the three integrity
+  counts map onto an existing `getTransactions` filter param.
+- **"Link to the Transactions page filtered to needs review"** required a
+  small *frontend-only* addition: `TransactionsPage` previously kept its
+  filter state purely in local component state with no URL wiring. Added
+  reading `?needs_review=1` from the URL once on mount (via
+  `useSearchParams`) to seed the existing `needsReviewOnly` checkbox state,
+  so Tallies can deep-link to `/admin/transactions?needs_review=1`. This
+  doesn't change any existing behavior when no query string is present.
+- **Rankings `generated_at`** is `_isoformat_utc(...)` — a naive UTC
+  datetime's `.isoformat()` with `"Z"` appended, same shape and same helper
+  already used for `voting_opens_at`/`voting_closes_at` elsewhere. Rendered
+  through the existing `formatGmt()` helper, which forces `timeZone: "UTC"`
+  and labels it "GMT" — the same pattern used everywhere else in this
+  codebase for backend timestamps.

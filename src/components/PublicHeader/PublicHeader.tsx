@@ -45,6 +45,9 @@ export function PublicHeader() {
           <NavLink to="/nominees" className={navLinkClass}>
             Nominees
           </NavLink>
+          <NavLink to="/rankings" className={navLinkClass}>
+            Rankings
+          </NavLink>
           <Link to="/admin/login" className={styles.adminLink}>
             Admin
           </Link>
@@ -73,6 +76,9 @@ export function PublicHeader() {
         <div className={styles.mobilePanel} id="mobile-menu">
           <NavLink to="/nominees" className={navLinkClass} onClick={() => setMenuOpen(false)}>
             Nominees
+          </NavLink>
+          <NavLink to="/rankings" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+            Rankings
           </NavLink>
           <Link to="/admin/login" className={styles.adminLink} onClick={() => setMenuOpen(false)}>
             Admin

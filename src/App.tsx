@@ -8,6 +8,7 @@ import { NominatePage } from './pages/NominatePage/NominatePage'
 import { NomineesPage } from './pages/NomineesPage/NomineesPage'
 import { VotePage } from './pages/VotePage/VotePage'
 import { ResultsPage } from './pages/ResultsPage/ResultsPage'
+import { RankingsPage } from './pages/RankingsPage/RankingsPage'
 import { LoginPage } from './pages/admin/LoginPage/LoginPage'
 import { NominationsPage } from './pages/admin/NominationsPage/NominationsPage'
 import { NomineesPage as AdminNomineesPage } from './pages/admin/NomineesPage/NomineesPage'
@@ -15,6 +16,7 @@ import { CategoriesPage } from './pages/admin/CategoriesPage/CategoriesPage'
 import { AuditLogPage } from './pages/admin/AuditLogPage/AuditLogPage'
 import { VotingSettingsPage } from './pages/admin/VotingSettingsPage/VotingSettingsPage'
 import { TransactionsPage } from './pages/admin/TransactionsPage/TransactionsPage'
+import { TalliesPage } from './pages/admin/TalliesPage/TalliesPage'
 
 function NotFound() {
   return <p className="page-message">Page not found.</p>
@@ -30,6 +32,7 @@ export function App() {
           <Route path="/nominees" element={<NomineesPage />} />
           <Route path="/vote" element={<VotePage />} />
           <Route path="/results" element={<ResultsPage />} />
+          <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/admin/login" element={<LoginPage />} />
           <Route
             path="/admin/nominations"
@@ -87,6 +90,16 @@ export function App() {
               <RequireAdmin>
                 <AdminLayout>
                   <TransactionsPage />
+                </AdminLayout>
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/tallies"
+            element={
+              <RequireAdmin>
+                <AdminLayout>
+                  <TalliesPage />
                 </AdminLayout>
               </RequireAdmin>
             }

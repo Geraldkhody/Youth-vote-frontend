@@ -377,6 +377,91 @@ export function deactivateNominee(id: number, reason: string): Promise<Nominee> 
   })
 }
 
+// --- Rankings (public) ---
+
+export interface RankingNominee {
+  rank: number
+  code: string
+  full_name: string
+}
+
+export interface RankingCategory {
+  id: number
+  name: string
+  nominees: RankingNominee[]
+}
+
+export type RankingsResponse =
+  | { visible: true; generated_at: string; categories: RankingCategory[] }
+  | { visible: false; message: string }
+
+export function getRankings(): Promise<RankingsResponse> {
+  return request('/api/rankings')
+}
+
+// --- Admin: tallies ---
+
+export interface TallyNominee {
+  rank: number
+  code: string
+  full_name: string
+  is_active: boolean
+  votes: number
+  successful_payments: number
+}
+
+export interface TallyCategory {
+  id: number
+  name: string
+  is_test: boolean
+  is_active: boolean
+  total_votes: number
+  successful_payments: number
+  // Pre-formatted display text (e.g. "GH₵12.50"), same as VotingStatus.vote_fee_display --
+  // never reparsed or recalculated on the frontend.
+  vote_amount_cedis: string
+  nominees: TallyNominee[]
+}
+
+export interface TalliesIntegrity {
+  success_transactions_without_vote: number
+  votes_without_success_transaction: number
+  amount_mismatch_count: number
+  integrity_ok: boolean
+}
+
+export interface AdminTallies {
+  categories: TallyCategory[]
+  totals: {
+    total_votes: number
+    successful_payments: number
+    vote_amount_cedis: string
+    unconfirmed: { count: number; amount_cedis: string }
+  }
+  integrity: TalliesIntegrity
+}
+
+export function getAdminTallies(includeTest: boolean): Promise<AdminTallies> {
+  return request(`/api/admin/tallies?include_test=${includeTest ? '1' : '0'}`)
+}
+
+// --- Admin: ranking settings ---
+
+export interface RankingSettings {
+  rankings_visible: boolean
+}
+
+export function getRankingSettings(): Promise<RankingSettings> {
+  return request('/api/admin/ranking-settings')
+}
+
+export function updateRankingSettings(input: { rankings_visible: boolean }): Promise<RankingSettings> {
+  return request('/api/admin/ranking-settings', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
 // --- Admin: audit log ---
 
 export function getAuditLog(action?: string): Promise<AuditLogEntry[]> {

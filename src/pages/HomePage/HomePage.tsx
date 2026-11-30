@@ -132,6 +132,9 @@ export function HomePage() {
               <Button to="/vote" variant="secondary">
                 How voting works
               </Button>
+              <Button to="/rankings" variant="secondary">
+                Live rankings
+              </Button>
             </div>
             <UssdDialBlock />
           </Card>
@@ -237,6 +240,9 @@ export function HomePage() {
             )}
             <Link to="/nominees" className={styles.footerLink}>
               Nominees
+            </Link>
+            <Link to="/rankings" className={styles.footerLink}>
+              Rankings
             </Link>
           </div>
           <div className={styles.footerColumn}>

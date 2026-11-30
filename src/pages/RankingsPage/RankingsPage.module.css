@@ -1,0 +1,138 @@
+.page {
+  background: var(--bg);
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-18);
+}
+
+.heading {
+  color: var(--ink);
+  font-size: clamp(1.8rem, 1.4rem + 1.5vw, 2.4rem);
+  margin: 0 0 var(--space-6);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: var(--space-3) 0 0;
+}
+
+.updatedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.refreshNote {
+  color: var(--color-warning-text);
+  font-size: 0.85rem;
+  margin: 0 0 var(--space-4);
+}
+
+.categoryList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.category {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4) var(--space-5);
+}
+
+.categorySummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--ink);
+  list-style: none;
+}
+
+.categorySummary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  transition: transform 0.2s ease;
+  color: var(--muted);
+}
+
+.category[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.nomineeList {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.nomineeRow {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.nomineeRow:first-child {
+  border-top: none;
+}
+
+.rank {
+  font-weight: 700;
+  color: var(--brand);
+  min-width: 2.5rem;
+}
+
+.tiedLabel {
+  display: inline-block;
+  margin-left: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-warning-text);
+}
+
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-light);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.code {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}

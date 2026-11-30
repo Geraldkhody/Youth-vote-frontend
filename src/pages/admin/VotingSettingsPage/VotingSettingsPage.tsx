@@ -8,9 +8,12 @@ import {
   resumeVoting,
   getNominationSettings,
   updateNominationSettings,
+  getRankingSettings,
+  updateRankingSettings,
   ApiError,
   type VotingSettings,
   type NominationSettings,
+  type RankingSettings,
 } from '../../../api/client'
 import { useVotingStatus } from '../../../hooks/useVotingStatus'
 import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
@@ -158,6 +161,45 @@ export function VotingSettingsPage() {
       showToast(err instanceof ApiError ? err.message : 'Failed to clear the closing time.', 'error')
     } finally {
       setNominationsBusy(false)
+    }
+  }
+
+  const [rankingSettings, setRankingSettings] = useState<RankingSettings | null>(null)
+  const [rankingSettingsLoading, setRankingSettingsLoading] = useState(true)
+  const [rankingSettingsError, setRankingSettingsError] = useState<string | null>(null)
+  const [showHideRankingsDialog, setShowHideRankingsDialog] = useState(false)
+  const [showShowRankingsDialog, setShowShowRankingsDialog] = useState(false)
+  const [rankingsBusy, setRankingsBusy] = useState(false)
+
+  function reloadRankingSettings() {
+    setRankingSettingsLoading(true)
+    setRankingSettingsError(null)
+    getRankingSettings()
+      .then(setRankingSettings)
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) {
+          navigate('/admin/login', { replace: true })
+          return
+        }
+        setRankingSettingsError(err instanceof ApiError ? err.message : 'Failed to load ranking settings.')
+      })
+      .finally(() => setRankingSettingsLoading(false))
+  }
+
+  useEffect(reloadRankingSettings, [])
+
+  async function handleSetRankingsVisible(visible: boolean) {
+    setRankingsBusy(true)
+    try {
+      await updateRankingSettings({ rankings_visible: visible })
+      setShowHideRankingsDialog(false)
+      setShowShowRankingsDialog(false)
+      showToast(visible ? 'Rankings are now visible to the public.' : 'Rankings are now hidden from the public.')
+      reloadRankingSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to update ranking settings.', 'error')
+    } finally {
+      setRankingsBusy(false)
     }
   }
 
@@ -406,6 +448,25 @@ export function VotingSettingsPage() {
         </div>
       )}
 
+      {rankingSettingsError && <InlineError message={rankingSettingsError} />}
+
+      {!rankingSettingsLoading && rankingSettings && (
+        <div className={`card ${styles.pauseCard}`}>
+          <h2>Live rankings</h2>
+          <label className={styles.rankingsSwitchLabel}>
+            <input
+              type="checkbox"
+              checked={rankingSettings.rankings_visible}
+              disabled={rankingsBusy}
+              onChange={(e) =>
+                e.target.checked ? setShowShowRankingsDialog(true) : setShowHideRankingsDialog(true)
+              }
+            />
+            Show live rankings to the public
+          </label>
+        </div>
+      )}
+
       <ConfirmDialog
         open={showSaveDialog}
         title="Save voting settings"
@@ -461,6 +522,27 @@ export function VotingSettingsPage() {
         busy={nominationsBusy}
         onConfirm={handleReopenNominations}
         onCancel={() => setShowReopenNominationsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showHideRankingsDialog}
+        title="Hide live rankings"
+        message="The public will no longer see the rankings. Votes are not affected."
+        confirmLabel="Hide rankings"
+        danger
+        busy={rankingsBusy}
+        onConfirm={() => handleSetRankingsVisible(false)}
+        onCancel={() => setShowHideRankingsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showShowRankingsDialog}
+        title="Show live rankings"
+        message="The public will be able to see the live rankings."
+        confirmLabel="Show rankings"
+        busy={rankingsBusy}
+        onConfirm={() => handleSetRankingsVisible(true)}
+        onCancel={() => setShowShowRankingsDialog(false)}
       />
     </div>
   )

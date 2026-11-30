@@ -1,0 +1,78 @@
+.refreshRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+
+.includeTestLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.totalsGrid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-bottom: var(--space-6);
+}
+
+.totalCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.totalLabel {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.totalValue {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.integrityOk {
+  color: var(--color-success);
+  font-weight: 600;
+  margin-bottom: var(--space-6);
+}
+
+.integrityWarning {
+  border: 1px solid var(--color-danger);
+  background: var(--color-danger-light);
+  margin-bottom: var(--space-6);
+}
+
+.integrityTitle {
+  font-weight: 700;
+  color: var(--color-danger);
+  margin: 0 0 var(--space-2);
+}
+
+.categoryCard {
+  margin-bottom: var(--space-5);
+}
+
+.categoryHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.inactiveRow {
+  opacity: 0.6;
+}
+
+.inactiveNote {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
