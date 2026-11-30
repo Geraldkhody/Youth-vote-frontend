@@ -17,6 +17,7 @@ export function useRankings() {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const load = useCallback((isInitial: boolean) => {
+    if (isInitial) setLoading(true)
     getRankings()
       .then((result) => {
         setData(result)
@@ -72,6 +73,11 @@ export function useRankings() {
   }, [])
 
   const refresh = useCallback(() => load(false), [load])
+  // Retries as if it were the initial load -- used by the error screen's
+  // "Retry" button, so a successful retry clears `error` the same way the
+  // first successful load would, instead of silently becoming a
+  // background refresh with no visible data to show yet.
+  const retry = useCallback(() => load(true), [load])
 
-  return { data, loading, error, refreshFailed, refresh }
+  return { data, loading, error, refreshFailed, refresh, retry }
 }

@@ -4,9 +4,9 @@
 }
 
 .container {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-4) var(--space-18);
+  padding: var(--space-6) var(--space-4) var(--space-18);
 }
 
 .heading {
@@ -15,21 +15,56 @@
   margin: 0 0 var(--space-6);
 }
 
+.messageCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+}
+
 .note {
   color: var(--muted);
   font-size: 0.9rem;
   margin: var(--space-3) 0 0;
 }
 
-.updatedRow {
+/* --- Toolbar: sticky on phones so it stays reachable while scrolling a
+   long rankings list, without covering content (it sits just under the
+   fixed PublicHeader, not on top of it). --- */
+
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin: var(--space-5) 0;
-  font-size: 0.88rem;
+  margin: var(--space-5) 0 var(--space-4);
+  padding: var(--space-3) 0;
+  background: var(--bg);
+}
+
+/* Sticky only on phones, below the fixed public header (not covering it),
+   so the toolbar stays reachable on a long scrolling list of cards. */
+@media (max-width: 767px) {
+  .toolbar {
+    position: sticky;
+    top: 64px;
+    z-index: 10;
+  }
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.updatedAt {
+  font-size: 0.85rem;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .refreshNote {
@@ -38,51 +73,95 @@
   margin: 0 0 var(--space-4);
 }
 
+/* --- Category cards --- */
+
 .categoryList {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.category {
+.card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
 }
 
-.categorySummary {
+.cardHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-4);
+  background: transparent;
+  border: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
   cursor: pointer;
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--ink);
-  list-style: none;
 }
 
-.categorySummary::-webkit-details-marker {
-  display: none;
+.cardHeader:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cardName {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+  flex: 1;
+  min-width: 0;
+}
+
+.cardCount {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .chevron {
-  transition: transform 0.2s ease;
   color: var(--muted);
+  transition: transform 200ms ease;
+  flex-shrink: 0;
 }
 
-.category[open] .chevron {
+.chevronOpen {
   transform: rotate(180deg);
+}
+
+/* Height animation via CSS grid (no JS measuring needed): the row track
+   animates between 0fr and 1fr. prefers-reduced-motion already zeroes all
+   transition-durations globally (src/styles/tokens.css), so this turns off
+   automatically for people who've asked for less motion. */
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms ease;
+}
+
+.panelOpen {
+  grid-template-rows: 1fr;
+}
+
+.panelInner {
+  overflow: hidden;
+  min-height: 0;
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .nomineeList {
   list-style: none;
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .nomineeRow {
@@ -90,24 +169,59 @@
   grid-template-columns: auto auto 1fr auto;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--border);
+  transition: background-color 150ms ease;
 }
 
 .nomineeRow:first-child {
   border-top: none;
 }
 
-.rank {
-  font-weight: 700;
+.nomineeRow:hover {
+  background: var(--brand-light);
+}
+
+/* --- Rank badge --- */
+
+.rankWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 2.75rem;
+}
+
+.rankBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-light);
   color: var(--brand);
-  min-width: 2.5rem;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.gold {
+  background: var(--rank-gold-bg);
+  color: var(--rank-gold);
+}
+
+.silver {
+  background: var(--rank-silver-bg);
+  color: var(--rank-silver);
+}
+
+.bronze {
+  background: var(--rank-bronze-bg);
+  color: var(--rank-bronze);
 }
 
 .tiedLabel {
-  display: inline-block;
-  margin-left: 0.3rem;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--color-warning-text);
@@ -117,22 +231,104 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-pill);
   background: var(--brand-light);
   color: var(--brand);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .name {
   color: var(--ink);
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
-.code {
-  color: var(--muted);
-  font-weight: 600;
+.codeGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.codePill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
   font-size: 0.85rem;
+  color: var(--brand);
+  background: var(--brand-light);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.75rem;
+  white-space: nowrap;
+}
+
+.copyButton {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.copyButton:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+mark {
+  background: var(--accent-light);
+  color: inherit;
+  border-radius: 3px;
+}
+
+/* --- Loading skeleton: matches the real card's outer shape so nothing
+   jumps once the real content replaces it. --- */
+
+.skeletonCard {
+  padding: var(--space-4);
+}
+
+.skeletonHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+
+.skeletonBar {
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 768px) {
+  .cardHeader {
+    padding: var(--space-6);
+  }
 }
