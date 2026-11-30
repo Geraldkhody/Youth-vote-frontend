@@ -229,6 +229,43 @@ export function getVotingStatus(): Promise<VotingStatus> {
   return request('/api/voting/status')
 }
 
+// --- Nomination status (public) ---
+
+export type NominationState = 'open' | 'closed' | 'closing_scheduled'
+
+export interface NominationStatus {
+  state: NominationState
+  is_open: boolean
+  nominations_closes_at: string | null
+}
+
+export function getNominationStatus(): Promise<NominationStatus> {
+  return request('/api/nominations/status')
+}
+
+// --- Admin: nomination settings ---
+
+export interface NominationSettings {
+  nominations_closed: boolean
+  nominations_closes_at: string | null
+  state: NominationState
+  pending_nominations_count: number
+}
+
+export function getNominationSettings(): Promise<NominationSettings> {
+  return request('/api/admin/nomination-settings')
+}
+
+export function updateNominationSettings(input: {
+  nominations_closed?: boolean
+  nominations_closes_at?: string | null
+}): Promise<NominationSettings> {
+  return request('/api/admin/nomination-settings', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
 // --- Admin: voting settings ---
 
 export function getVotingSettings(): Promise<VotingSettings> {

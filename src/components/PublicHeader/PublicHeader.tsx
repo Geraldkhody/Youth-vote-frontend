@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { EVENT_NAME } from '../../config'
+import { useNominationStatus } from '../../hooks/useNominationStatus'
 import { Button } from '../ui/Button/Button'
 import styles from './PublicHeader.module.css'
 
@@ -8,6 +9,8 @@ import styles from './PublicHeader.module.css'
 export function PublicHeader() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const { status: nominationStatus } = useNominationStatus()
+  const nominationsClosed = nominationStatus?.state === 'closed'
 
   useEffect(() => {
     function onScroll() {
@@ -45,9 +48,13 @@ export function PublicHeader() {
           <Link to="/admin/login" className={styles.adminLink}>
             Admin
           </Link>
-          <Button to="/nominate" className={styles.nominateButton}>
-            Nominate
-          </Button>
+          {nominationsClosed ? (
+            <span className="nominations-closed-label">Nominations closed</span>
+          ) : (
+            <Button to="/nominate" className={styles.nominateButton}>
+              Nominate
+            </Button>
+          )}
         </nav>
 
         <button
@@ -70,9 +77,13 @@ export function PublicHeader() {
           <Link to="/admin/login" className={styles.adminLink} onClick={() => setMenuOpen(false)}>
             Admin
           </Link>
-          <Button to="/nominate" className={styles.mobileNominate} onClick={() => setMenuOpen(false)}>
-            Nominate
-          </Button>
+          {nominationsClosed ? (
+            <span className="nominations-closed-label">Nominations closed</span>
+          ) : (
+            <Button to="/nominate" className={styles.mobileNominate} onClick={() => setMenuOpen(false)}>
+              Nominate
+            </Button>
+          )}
         </div>
       )}
     </header>

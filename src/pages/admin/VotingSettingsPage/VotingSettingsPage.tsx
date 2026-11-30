@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import {
   getVotingSettings,
   updateVotingSettings,
   pauseVoting,
   resumeVoting,
+  getNominationSettings,
+  updateNominationSettings,
   ApiError,
   type VotingSettings,
+  type NominationSettings,
 } from '../../../api/client'
 import { useVotingStatus } from '../../../hooks/useVotingStatus'
 import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
@@ -29,6 +32,16 @@ const VOTING_STATE_LABELS: Record<string, string> = {
 
 function VotingStateBadge({ state }: { state: string }) {
   return <span className={`status-badge status-badge--${state}`}>{VOTING_STATE_LABELS[state] ?? state}</span>
+}
+
+const NOMINATION_STATE_LABELS: Record<string, string> = {
+  open: 'Open',
+  closing_scheduled: 'Closing soon',
+  closed: 'Closed',
+}
+
+function NominationStateBadge({ state }: { state: string }) {
+  return <span className={`status-badge status-badge--${state}`}>{NOMINATION_STATE_LABELS[state] ?? state}</span>
 }
 
 function validateFee(value: string): string | null {
@@ -64,6 +77,89 @@ export function VotingSettingsPage() {
   const [showPauseDialog, setShowPauseDialog] = useState(false)
   const [showResumeDialog, setShowResumeDialog] = useState(false)
   const [busy, setBusy] = useState(false)
+
+  const [nominationSettings, setNominationSettings] = useState<NominationSettings | null>(null)
+  const [nominationSettingsLoading, setNominationSettingsLoading] = useState(true)
+  const [nominationSettingsError, setNominationSettingsError] = useState<string | null>(null)
+  const [nominationClosesLocal, setNominationClosesLocal] = useState('')
+  const [showCloseNominationsDialog, setShowCloseNominationsDialog] = useState(false)
+  const [showReopenNominationsDialog, setShowReopenNominationsDialog] = useState(false)
+  const [nominationsBusy, setNominationsBusy] = useState(false)
+
+  function reloadNominationSettings() {
+    setNominationSettingsLoading(true)
+    setNominationSettingsError(null)
+    getNominationSettings()
+      .then((data) => {
+        setNominationSettings(data)
+        setNominationClosesLocal(isoToDatetimeLocal(data.nominations_closes_at))
+      })
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) {
+          navigate('/admin/login', { replace: true })
+          return
+        }
+        setNominationSettingsError(err instanceof ApiError ? err.message : 'Failed to load nomination settings.')
+      })
+      .finally(() => setNominationSettingsLoading(false))
+  }
+
+  useEffect(reloadNominationSettings, [])
+
+  async function handleCloseNominationsNow() {
+    setNominationsBusy(true)
+    try {
+      await updateNominationSettings({ nominations_closed: true })
+      setShowCloseNominationsDialog(false)
+      showToast('Nominations closed.')
+      reloadNominationSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to close nominations.', 'error')
+    } finally {
+      setNominationsBusy(false)
+    }
+  }
+
+  async function handleReopenNominations() {
+    setNominationsBusy(true)
+    try {
+      await updateNominationSettings({ nominations_closed: false })
+      setShowReopenNominationsDialog(false)
+      showToast('Nominations reopened.')
+      reloadNominationSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to reopen nominations.', 'error')
+    } finally {
+      setNominationsBusy(false)
+    }
+  }
+
+  async function handleSaveNominationClosingTime() {
+    setNominationsBusy(true)
+    try {
+      await updateNominationSettings({ nominations_closes_at: datetimeLocalToIso(nominationClosesLocal) })
+      showToast('Nomination closing time saved.')
+      reloadNominationSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to save the closing time.', 'error')
+    } finally {
+      setNominationsBusy(false)
+    }
+  }
+
+  async function handleClearNominationClosingTime() {
+    setNominationsBusy(true)
+    try {
+      await updateNominationSettings({ nominations_closes_at: null })
+      setNominationClosesLocal('')
+      showToast('Nomination closing time cleared.')
+      reloadNominationSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to clear the closing time.', 'error')
+    } finally {
+      setNominationsBusy(false)
+    }
+  }
 
   function reload() {
     setSettingsLoading(true)
@@ -250,6 +346,66 @@ export function VotingSettingsPage() {
         </>
       )}
 
+      {nominationSettingsError && <InlineError message={nominationSettingsError} />}
+
+      {!nominationSettingsLoading && nominationSettings && (
+        <div className={`card ${styles.pauseCard}`}>
+          <h2>Nominations</h2>
+          <div className={styles.statusCard}>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>State</span>
+              <span className={styles.statusValue}>
+                <NominationStateBadge state={nominationSettings.state} />
+              </span>
+            </div>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Closes</span>
+              <span className={styles.statusValue}>{formatGmt(nominationSettings.nominations_closes_at)}</span>
+            </div>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Pending nominations</span>
+              <span className={styles.statusValue}>
+                {nominationSettings.pending_nominations_count}{' '}
+                <Link to="/admin/nominations">Review</Link>
+              </span>
+            </div>
+          </div>
+
+          <FormField id="nominations_closes_at" label="Closing time (GMT)" hint="Optional. Leave blank for no scheduled close.">
+            <input
+              type="datetime-local"
+              value={nominationClosesLocal}
+              onChange={(e) => setNominationClosesLocal(e.target.value)}
+            />
+          </FormField>
+          <div className={styles.formActions}>
+            <Button onClick={handleSaveNominationClosingTime} disabled={nominationsBusy}>
+              Save closing time
+            </Button>
+            <Button variant="secondary" onClick={handleClearNominationClosingTime} disabled={nominationsBusy || !nominationSettings.nominations_closes_at}>
+              Clear
+            </Button>
+          </div>
+
+          <div className={styles.formActions}>
+            <Button
+              variant="danger"
+              onClick={() => setShowCloseNominationsDialog(true)}
+              disabled={nominationsBusy || nominationSettings.nominations_closed}
+            >
+              Close nominations now
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setShowReopenNominationsDialog(true)}
+              disabled={nominationsBusy || !nominationSettings.nominations_closed}
+            >
+              Reopen nominations
+            </Button>
+          </div>
+        </div>
+      )}
+
       <ConfirmDialog
         open={showSaveDialog}
         title="Save voting settings"
@@ -284,6 +440,27 @@ export function VotingSettingsPage() {
         busy={busy}
         onConfirm={handleResume}
         onCancel={() => setShowResumeDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showCloseNominationsDialog}
+        title="Close nominations"
+        message="Nobody will be able to submit new nominations. Pending nominations can still be reviewed."
+        confirmLabel="Close nominations now"
+        danger
+        busy={nominationsBusy}
+        onConfirm={handleCloseNominationsNow}
+        onCancel={() => setShowCloseNominationsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showReopenNominationsDialog}
+        title="Reopen nominations"
+        message="New nominations will be accepted again."
+        confirmLabel="Reopen nominations"
+        busy={nominationsBusy}
+        onConfirm={handleReopenNominations}
+        onCancel={() => setShowReopenNominationsDialog(false)}
       />
     </div>
   )

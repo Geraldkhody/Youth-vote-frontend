@@ -6,11 +6,12 @@ import * as client from '../../api/client'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
-  return { ...actual, getCategories: vi.fn(), getVotingStatus: vi.fn() }
+  return { ...actual, getCategories: vi.fn(), getVotingStatus: vi.fn(), getNominationStatus: vi.fn() }
 })
 
 const mockedGetCategories = client.getCategories as ReturnType<typeof vi.fn>
 const mockedGetVotingStatus = client.getVotingStatus as ReturnType<typeof vi.fn>
+const mockedGetNominationStatus = client.getNominationStatus as ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   mockedGetCategories.mockReset()
@@ -21,6 +22,11 @@ beforeEach(() => {
     vote_fee_display: 'GH₵1.00',
     voting_opens_at: '2026-11-25T00:00:00Z',
     voting_closes_at: '2026-11-30T23:59:00Z',
+  })
+  mockedGetNominationStatus.mockReset().mockResolvedValue({
+    state: 'open',
+    is_open: true,
+    nominations_closes_at: null,
   })
 })
 
@@ -82,5 +88,22 @@ describe('HomePage', () => {
 
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /celebrating/i })).toBeInTheDocument()
+  })
+
+  it('replaces the "Nominate someone" buttons with a non-link label once nominations are closed', async () => {
+    mockedGetCategories.mockResolvedValue([])
+    mockedGetNominationStatus.mockResolvedValue({
+      state: 'closed',
+      is_open: false,
+      nominations_closes_at: '2026-11-20T00:00:00Z',
+    })
+    renderHomePage()
+
+    const labels = await screen.findAllByText(/nominations closed/i)
+    expect(labels.length).toBeGreaterThan(0)
+    labels.forEach((label) => expect(label.tagName).not.toBe('A'))
+
+    expect(screen.queryByRole('link', { name: /nominate someone/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^nominate$/i })).not.toBeInTheDocument()
   })
 })

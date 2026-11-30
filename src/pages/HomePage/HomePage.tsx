@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useCategories } from '../../hooks/useCategories'
 import { useVotingStatus } from '../../hooks/useVotingStatus'
+import { useNominationStatus } from '../../hooks/useNominationStatus'
 import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
 import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
 import { UssdDialBlock } from '../../components/UssdDialBlock/UssdDialBlock'
@@ -64,6 +65,8 @@ function buildFaqItems(voteFeeDisplay: string) {
 export function HomePage() {
   const { categories, loading, error } = useCategories()
   const { status, loading: statusLoading, error: statusError } = useVotingStatus()
+  const { status: nominationStatus } = useNominationStatus()
+  const nominationsClosed = nominationStatus?.state === 'closed'
 
   return (
     <div className={styles.page}>
@@ -75,9 +78,13 @@ export function HomePage() {
             <h1 className={styles.heroHeading}>{EVENT_NAME}</h1>
             <p className={styles.heroTagline}>{EVENT_TAGLINE}</p>
             <div className={styles.heroActions}>
-              <Button to="/nominate" variant="accent">
-                Nominate someone
-              </Button>
+              {nominationsClosed ? (
+                <span className="nominations-closed-label">Nominations closed</span>
+              ) : (
+                <Button to="/nominate" variant="accent">
+                  Nominate someone
+                </Button>
+              )}
               <Button to="/nominees" variant="secondary">
                 See nominees
               </Button>
@@ -103,9 +110,13 @@ export function HomePage() {
             <p className={styles.pathText}>
               Know a young person who serves, leads or inspires in the parish? Put their name forward in a short form.
             </p>
-            <Button to="/nominate" variant="accent">
-              Start a nomination
-            </Button>
+            {nominationsClosed ? (
+              <span className="nominations-closed-label">Nominations closed</span>
+            ) : (
+              <Button to="/nominate" variant="accent">
+                Start a nomination
+              </Button>
+            )}
           </Card>
           <Card accentTop className={styles.pathCard}>
             <span className={styles.pathEyebrow}>Paid by Mobile Money</span>
@@ -195,15 +206,19 @@ export function HomePage() {
       <section className={styles.closingBand}>
         <div className={styles.container}>
           <h2 className={styles.closingHeading}>
-            {statusLoading || !status
-              ? 'Nominations are open now. Voting details are shown above once confirmed.'
-              : status.state === 'open'
-                ? `Voting is open now — cast your vote for ${status.vote_fee_display} per vote.`
+            {!statusLoading && status?.state === 'open'
+              ? `Voting is open now — cast your vote for ${status.vote_fee_display} per vote.`
+              : nominationsClosed
+                ? 'Check back soon for results.'
                 : 'Nominations are open now. Check the voting status above for when voting opens.'}
           </h2>
-          <Button to="/nominate" variant="accent">
-            Nominate someone
-          </Button>
+          {nominationsClosed ? (
+            <span className="nominations-closed-label">Nominations closed</span>
+          ) : (
+            <Button to="/nominate" variant="accent">
+              Nominate someone
+            </Button>
+          )}
         </div>
       </section>
 
@@ -215,9 +230,11 @@ export function HomePage() {
           </div>
           <div className={styles.footerColumn}>
             <h3 className={styles.footerHeading}>Explore</h3>
-            <Link to="/nominate" className={styles.footerLink}>
-              Nominate
-            </Link>
+            {!nominationsClosed && (
+              <Link to="/nominate" className={styles.footerLink}>
+                Nominate
+              </Link>
+            )}
             <Link to="/nominees" className={styles.footerLink}>
               Nominees
             </Link>

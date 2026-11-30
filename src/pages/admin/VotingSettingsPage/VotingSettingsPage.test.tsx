@@ -15,6 +15,8 @@ vi.mock('../../../api/client', async () => {
     updateVotingSettings: vi.fn(),
     pauseVoting: vi.fn(),
     resumeVoting: vi.fn(),
+    getNominationSettings: vi.fn(),
+    updateNominationSettings: vi.fn(),
   }
 })
 
@@ -23,6 +25,8 @@ const mockedGetVotingStatus = client.getVotingStatus as ReturnType<typeof vi.fn>
 const mockedUpdateVotingSettings = client.updateVotingSettings as ReturnType<typeof vi.fn>
 const mockedPauseVoting = client.pauseVoting as ReturnType<typeof vi.fn>
 const mockedResumeVoting = client.resumeVoting as ReturnType<typeof vi.fn>
+const mockedGetNominationSettings = client.getNominationSettings as ReturnType<typeof vi.fn>
+const mockedUpdateNominationSettings = client.updateNominationSettings as ReturnType<typeof vi.fn>
 
 const BASE_SETTINGS = {
   id: 1,
@@ -43,12 +47,21 @@ const OPEN_STATUS = {
   voting_closes_at: '2026-11-30T23:59:00Z',
 }
 
+const BASE_NOMINATION_SETTINGS = {
+  nominations_closed: false,
+  nominations_closes_at: null,
+  state: 'open' as const,
+  pending_nominations_count: 3,
+}
+
 beforeEach(() => {
   mockedGetVotingSettings.mockReset().mockResolvedValue(BASE_SETTINGS)
   mockedGetVotingStatus.mockReset().mockResolvedValue(OPEN_STATUS)
   mockedUpdateVotingSettings.mockReset()
   mockedPauseVoting.mockReset()
   mockedResumeVoting.mockReset()
+  mockedGetNominationSettings.mockReset().mockResolvedValue(BASE_NOMINATION_SETTINGS)
+  mockedUpdateNominationSettings.mockReset()
 })
 
 function renderPage() {
@@ -158,5 +171,86 @@ describe('VotingSettingsPage', () => {
     const confirmButtons = screen.getAllByRole('button', { name: /resume voting/i })
     await user.click(confirmButtons[confirmButtons.length - 1])
     expect(mockedResumeVoting).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the nominations state, closing time and pending count with a review link', async () => {
+    mockedGetNominationSettings.mockResolvedValue({
+      nominations_closed: false,
+      nominations_closes_at: '2026-12-05T18:00:00Z',
+      state: 'closing_scheduled',
+      pending_nominations_count: 7,
+    })
+    renderPage()
+
+    expect(await screen.findByText('Closing soon')).toBeInTheDocument()
+    expect(screen.getByText('7')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /review/i })).toHaveAttribute('href', '/admin/nominations')
+  })
+
+  it('requires confirmation before closing nominations now', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    const [trigger] = screen.getAllByRole('button', { name: /close nominations now/i })
+    await user.click(trigger)
+
+    expect(mockedUpdateNominationSettings).not.toHaveBeenCalled()
+    expect(screen.getByText(/pending nominations can still be reviewed/i)).toBeInTheDocument()
+
+    const confirmButtons = screen.getAllByRole('button', { name: /close nominations now/i })
+    await user.click(confirmButtons[confirmButtons.length - 1])
+    expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closed: true })
+  })
+
+  it('requires confirmation before reopening nominations', async () => {
+    mockedGetNominationSettings.mockResolvedValue({
+      nominations_closed: true,
+      nominations_closes_at: null,
+      state: 'closed',
+      pending_nominations_count: 2,
+    })
+
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    const [trigger] = screen.getAllByRole('button', { name: /reopen nominations/i })
+    await user.click(trigger)
+
+    expect(mockedUpdateNominationSettings).not.toHaveBeenCalled()
+
+    const confirmButtons = screen.getAllByRole('button', { name: /reopen nominations/i })
+    await user.click(confirmButtons[confirmButtons.length - 1])
+    expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closed: false })
+  })
+
+  it('sends the nomination closing time unshifted, with no timezone conversion', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    const closingInput = screen.getByLabelText(/closing time/i)
+    await user.clear(closingInput)
+    await user.type(closingInput, '2026-12-10T09:30')
+    await user.click(screen.getByRole('button', { name: /save closing time/i }))
+
+    expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closes_at: '2026-12-10T09:30:00' })
+  })
+
+  it('clears the nomination closing time', async () => {
+    mockedGetNominationSettings.mockResolvedValue({
+      nominations_closed: false,
+      nominations_closes_at: '2026-12-05T18:00:00Z',
+      state: 'closing_scheduled',
+      pending_nominations_count: 1,
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByRole('button', { name: /^clear$/i }))
+
+    expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closes_at: null })
   })
 })

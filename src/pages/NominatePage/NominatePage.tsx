@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useCategories } from '../../hooks/useCategories'
+import { useNominationStatus } from '../../hooks/useNominationStatus'
 import { createNomination, ApiError } from '../../api/client'
 import { validateNominationForm, type NominationFormValues, type NominationFormErrors } from '../../utils/validation'
+import { formatGmt } from '../../utils/formatDateTime'
 import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
 import { Card } from '../../components/ui/Card/Card'
 import { Button } from '../../components/ui/Button/Button'
@@ -16,13 +19,22 @@ const EMPTY_VALUES: NominationFormValues = {
   nominator_phone: '',
 }
 
+const DEFAULT_CLOSED_MESSAGE = 'Nominations are closed. Thank you to everyone who took part.'
+
 export function NominatePage() {
   const { categories, loading: categoriesLoading } = useCategories()
+  const { status: nominationStatus, loading: statusLoading } = useNominationStatus()
   const [values, setValues] = useState<NominationFormValues>(EMPTY_VALUES)
   const [errors, setErrors] = useState<NominationFormErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  // Set when the server itself refuses a submit as closed (e.g. the form
+  // was open when nominations closed). Takes over from nominationStatus,
+  // which hasn't refreshed yet, and carries the server's own wording.
+  const [closedMessage, setClosedMessage] = useState<string | null>(null)
+
+  const isClosed = closedMessage !== null || nominationStatus?.state === 'closed'
 
   function updateField(field: keyof NominationFormValues, value: string) {
     setValues((prev) => ({ ...prev, [field]: value }))
@@ -51,10 +63,40 @@ export function NominatePage() {
       setValues(EMPTY_VALUES)
       setSuccess(true)
     } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
+      if (err instanceof ApiError && err.status === 403) {
+        setClosedMessage(err.message)
+      } else {
+        setServerError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
+      }
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (statusLoading) {
+    return (
+      <div className={styles.page}>
+        <PublicHeader />
+        <div className={styles.container}>
+          <p className="page-message">Checking nomination status…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isClosed) {
+    return (
+      <div className={styles.page}>
+        <PublicHeader />
+        <div className={styles.container}>
+          <Card className={styles.card}>
+            <h1 className={styles.heading}>Nominations are closed</h1>
+            <p>{closedMessage ?? DEFAULT_CLOSED_MESSAGE}</p>
+            <Link to="/">Back to home</Link>
+          </Card>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -64,6 +106,9 @@ export function NominatePage() {
         <Card className={styles.card}>
           <h1 className={styles.heading}>Nominate someone</h1>
           <p className={styles.intro}>Fill in the details below. We&apos;ll review every nomination before it&apos;s published.</p>
+          {nominationStatus?.state === 'closing_scheduled' && nominationStatus.nominations_closes_at && (
+            <p className="page-note">Nominations close on {formatGmt(nominationStatus.nominations_closes_at)}.</p>
+          )}
 
           {success && (
             <p className="success-message">Thank you. Your nomination has been received and is pending review.</p>
