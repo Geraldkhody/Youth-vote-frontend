@@ -181,6 +181,19 @@ Tailwind's equivalent takes over for that element.
   as dead weight once nothing set it anymore.
 - `VotingSettingsPage.module.css` deleted.
 
+### Transactions (done)
+
+- Rebuilt on `DataTable`/`NativeSelect`/`Checkbox`/`Switch`/`GmtTime`/
+  the app `StatusBadge`/`EmptyState`. Still genuinely read-only — no
+  control that could change a transaction, just a Refresh button and an
+  auto-refresh `Switch`. `needs_review` rows get an icon (not colour
+  alone) plus the reason text. The "test" filters and phone-search box
+  the Phase 3 brief mentions don't exist here: `getTransactions()` and
+  `TransactionSummary` have no test/phone-search concept in this
+  codebase's contract, so nothing was added for them (the backend is the
+  source of truth — see `CLAUDE.md`).
+- `TransactionsPage.module.css` deleted.
+
 ### Edited tests
 
 - `VotingSettingsPage.test.tsx`: swapped the legacy `<dialog>`-based
@@ -236,7 +249,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/pages/admin/NominationsPage/NominationsPage.module.css`
 - `src/pages/admin/NomineesPage/NomineesPage.module.css`
 - `src/pages/admin/TalliesPage/TalliesPage.module.css`
-- `src/pages/admin/TransactionsPage/TransactionsPage.module.css`
 
 Removed in Phase 2: `HeroIllustration.module.css`,
 `PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,

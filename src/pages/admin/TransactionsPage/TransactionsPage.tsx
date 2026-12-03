@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { AlertTriangleIcon } from 'lucide-react'
 import { getTransactions, ApiError, type TransactionSummary, type TransactionStatus } from '../../../api/client'
-import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
-import { DataTable } from '../../../components/admin/DataTable/DataTable'
-import { InlineError } from '../../../components/admin/InlineError/InlineError'
-import { FilterBar } from '../../../components/admin/FilterBar/FilterBar'
-import { StatusBadge } from '../../../components/StatusBadge/StatusBadge'
-import { Button } from '../../../components/ui/Button/Button'
+import { usePageTitle } from '../../../hooks/usePageTitle'
+import { PageHeader } from '@/components/app/PageHeader/PageHeader'
+import { DataTable, type DataTableColumn } from '@/components/app/DataTable/DataTable'
+import { EmptyState } from '@/components/app/EmptyState/EmptyState'
+import { StatusBadge } from '@/components/app/StatusBadge/StatusBadge'
+import { GmtTime } from '@/components/app/GmtTime/GmtTime'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import { formatGmt } from '../../../utils/formatDateTime'
-import styles from './TransactionsPage.module.css'
 
 const AUTO_REFRESH_MS = 30_000
 
@@ -27,6 +31,7 @@ function callbackState(transaction: TransactionSummary): string {
 }
 
 export function TransactionsPage() {
+  usePageTitle('Transactions | Admin')
   const navigate = useNavigate()
   // Lets other admin pages (e.g. Tallies) deep-link here pre-filtered, via
   // ?needs_review=1 -- read once on mount, same as a bookmarked filter.
@@ -100,133 +105,139 @@ export function TransactionsPage() {
     .map(([status, count]) => `${count} ${status}`)
     .join(', ')
 
+  const columns: DataTableColumn<TransactionSummary>[] = [
+    {
+      key: 'time',
+      header: 'Time',
+      cell: (t) => <GmtTime iso={t.created_at} />,
+    },
+    { key: 'reference', header: 'Reference', cell: (t) => t.reference },
+    {
+      key: 'nominee',
+      header: 'Nominee',
+      cell: (t) => (
+        <div className="flex flex-col">
+          <span>{t.nominee_code ? `${t.nominee_code} — ${t.nominee_name}` : '—'}</span>
+          <span className="text-xs text-muted-foreground">{t.phone}</span>
+        </div>
+      ),
+    },
+    { key: 'votes', header: 'Votes', cell: (t) => t.quantity, align: 'right' },
+    { key: 'amount', header: 'Amount', cell: (t) => t.amount_cedis, align: 'right' },
+    { key: 'status', header: 'Status', cell: (t) => <StatusBadge status={t.status} /> },
+    {
+      key: 'review',
+      header: 'Review',
+      cell: (t) =>
+        t.needs_review ? (
+          <span className="flex items-center gap-1.5 text-destructive">
+            <AlertTriangleIcon aria-hidden="true" className="size-4" />
+            <span className="flex flex-col">
+              <span>Needs review</span>
+              {t.review_reason && <span className="text-xs text-muted-foreground">{t.review_reason}</span>}
+            </span>
+          </span>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'last_check',
+      header: 'Last check',
+      cell: (t) =>
+        t.last_status_outcome ? (
+          <span className="flex flex-col">
+            <span>{t.last_status_outcome}</span>
+            {t.last_status_note && <span className="text-xs text-muted-foreground">{t.last_status_note}</span>}
+          </span>
+        ) : (
+          '—'
+        ),
+    },
+    { key: 'callback', header: 'Callback', cell: (t) => callbackState(t) },
+    {
+      key: 'minutes_since_fulfilment',
+      header: 'Mins since fulfilment',
+      cell: (t) => (t.minutes_since_fulfilment === null ? '—' : t.minutes_since_fulfilment),
+      align: 'right',
+    },
+  ]
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <PageHeader title="Transactions" description="Read-only view of recent Mobile Money payment attempts." />
 
-      <FilterBar
-        onClear={
-          hasFilters
-            ? () => {
-                setStatusFilter('')
-                setNeedsReviewOnly(false)
-                setCallbackOverdueOnly(false)
-              }
-            : undefined
-        }
-      >
-        <label>
-          Status
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as TransactionStatus | '')}>
+      <div className="flex flex-wrap items-end gap-4 rounded-lg border border-border bg-card p-3">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Status</span>
+          <NativeSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as TransactionStatus | '')}
+            className="w-44"
+          >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={needsReviewOnly}
-            onChange={(e) => setNeedsReviewOnly(e.target.checked)}
-          />{' '}
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox checked={needsReviewOnly} onCheckedChange={(checked) => setNeedsReviewOnly(checked === true)} />
           Needs review only
         </label>
-        <label>
-          <input
-            type="checkbox"
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
             checked={callbackOverdueOnly}
-            onChange={(e) => setCallbackOverdueOnly(e.target.checked)}
-          />{' '}
+            onCheckedChange={(checked) => setCallbackOverdueOnly(checked === true)}
+          />
           Callback overdue only
         </label>
-      </FilterBar>
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStatusFilter('')
+              setNeedsReviewOnly(false)
+              setCallbackOverdueOnly(false)
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
 
-      <div className={styles.refreshRow}>
-        <Button variant="secondary" className="btn-sm" onClick={load} disabled={loading}>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
           Refresh
         </Button>
-        <label className={styles.autoRefreshLabel}>
-          <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
+        <label htmlFor="transactions-auto-refresh" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Switch id="transactions-auto-refresh" checked={autoRefresh} onCheckedChange={setAutoRefresh} />
           Auto-refresh every 30s
         </label>
       </div>
 
-      {error && <InlineError message={error} />}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {!loading && !error && (
-        <p className={styles.summary}>
+        <p className="text-sm text-muted-foreground">
           In the latest 100: {transactions.length === 0 ? <strong>none</strong> : <strong>{summaryText}</strong>}
         </p>
       )}
 
       <DataTable
         caption="Transactions"
-        colSpan={9}
-        isLoading={loading}
-        isEmpty={!loading && transactions.length === 0}
-        emptyMessage="No transactions found."
-        head={
-          <tr>
-            <th>Time</th>
-            <th>Reference</th>
-            <th>Nominee</th>
-            <th>Votes</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th>Review</th>
-            <th>Last check</th>
-            <th>Callback</th>
-            <th>Mins since fulfilment</th>
-          </tr>
-        }
-      >
-        {transactions.map((transaction) => (
-          <tr key={transaction.reference}>
-            <td data-label="Time">
-              <time dateTime={transaction.created_at}>{formatGmt(transaction.created_at)}</time>
-            </td>
-            <td data-label="Reference">{transaction.reference}</td>
-            <td data-label="Nominee">
-              {transaction.nominee_code ? `${transaction.nominee_code} — ${transaction.nominee_name}` : '—'}
-              <br />
-              <small>{transaction.phone}</small>
-            </td>
-            <td data-label="Votes">{transaction.quantity}</td>
-            <td data-label="Amount">{transaction.amount_cedis}</td>
-            <td data-label="Status">
-              <StatusBadge status={transaction.status} />
-            </td>
-            <td data-label="Review">
-              {transaction.needs_review ? (
-                <span className={styles.needsReview}>
-                  <span aria-hidden="true">⚠</span> Needs review
-                  {transaction.review_reason && <span className={styles.reviewReason}>{transaction.review_reason}</span>}
-                </span>
-              ) : (
-                '—'
-              )}
-            </td>
-            <td data-label="Last check">
-              {transaction.last_status_outcome ? (
-                <>
-                  {transaction.last_status_outcome}
-                  {transaction.last_status_note && <span className={styles.reviewReason}>{transaction.last_status_note}</span>}
-                </>
-              ) : (
-                '—'
-              )}
-            </td>
-            <td data-label="Callback">
-              <span className={styles.callbackState}>{callbackState(transaction)}</span>
-            </td>
-            <td data-label="Mins since fulfilment">
-              {transaction.minutes_since_fulfilment === null ? '—' : transaction.minutes_since_fulfilment}
-            </td>
-          </tr>
-        ))}
-      </DataTable>
+        columns={columns}
+        rows={transactions}
+        getRowId={(t) => t.reference}
+        loading={loading}
+        empty={<EmptyState message="No transactions found." />}
+      />
     </div>
   )
 }
