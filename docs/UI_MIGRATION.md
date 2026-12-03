@@ -194,8 +194,28 @@ Tailwind's equivalent takes over for that element.
   source of truth — see `CLAUDE.md`).
 - `TransactionsPage.module.css` deleted.
 
+### Tallies (done)
+
+- Rebuilt on `StatCard`, the app `RankBadge`/`CodePill`/`CopyButton`/
+  `ProportionBar`/`StatusBadge`, `NativeSelect`, `Switch`, `Card` and
+  `Skeleton`. The Unconfirmed-payments card is still never rendered. The
+  category header/collapsible-panel pattern (plain `<button
+  aria-expanded>` + a `role="region"` panel, `inert` while closed) is
+  kept as hand-rolled markup rather than switched to the `Accordion`
+  primitive or the generic `DataTable`, because neither supports what
+  this page needs: open-state keyed per category (preserved across a
+  background refresh without remounting), a per-row `data-highlighted`
+  flag with a 1.5s highlight, and dimmed/greyed inactive rows — all still
+  intact. CSV export (`buildCsv`/`downloadCsv`) is unchanged.
+- `TalliesPage.module.css` deleted.
+
 ### Edited tests
 
+- `TalliesPage.test.tsx`: the tied-rank assertion changed from
+  `getAllByRole('img', { name: 'Rank 1, tied' })` to asserting the
+  accessible name is `'Rank 1'` and the visible `'tied'` text appears
+  separately — same `RankBadge` convention Phase 2 already applied to
+  `RankingsPage.test.tsx`, now reused instead of re-invented.
 - `VotingSettingsPage.test.tsx`: swapped the legacy `<dialog>`-based
   `openDialog()` helper for `screen.getByRole('alertdialog')` (Radix's
   `AlertDialogContent` renders only while open, unlike the old
@@ -248,7 +268,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/pages/admin/CategoriesPage/CategoriesPage.module.css`
 - `src/pages/admin/NominationsPage/NominationsPage.module.css`
 - `src/pages/admin/NomineesPage/NomineesPage.module.css`
-- `src/pages/admin/TalliesPage/TalliesPage.module.css`
 
 Removed in Phase 2: `HeroIllustration.module.css`,
 `PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,

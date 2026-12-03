@@ -252,7 +252,8 @@ describe('TalliesPage', () => {
     await user.click(await screen.findByRole('button', { name: /most supportive/i }))
 
     expect(screen.getByText(/disqualified or inactive/i)).toBeInTheDocument()
-    expect(screen.getAllByRole('img', { name: 'Rank 1, tied' })).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Rank 1' })).toHaveLength(2)
+    expect(screen.getAllByText('tied')).toHaveLength(2)
     expect(screen.getByRole('img', { name: 'Rank 3' })).toBeInTheDocument()
   })
 

@@ -1,13 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type SVGProps } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ChevronDownIcon, CircleDollarSignIcon, CreditCardIcon, VoteIcon, CheckCircle2Icon, AlertTriangleIcon } from 'lucide-react'
 import { getAdminTallies, ApiError, type AdminTallies, type TallyCategory, type TallyNominee } from '../../../api/client'
-import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
-import { DataTable } from '../../../components/admin/DataTable/DataTable'
-import { StatusBadge } from '../../../components/StatusBadge/StatusBadge'
-import { Button } from '../../../components/ui/Button/Button'
+import { usePageTitle } from '../../../hooks/usePageTitle'
+import { PageHeader } from '@/components/app/PageHeader/PageHeader'
+import { StatCard } from '@/components/app/StatCard/StatCard'
+import { StatusBadge } from '@/components/app/StatusBadge/StatusBadge'
+import { RankBadge } from '@/components/app/RankBadge/RankBadge'
+import { CodePill } from '@/components/app/CodePill/CodePill'
+import { CopyButton } from '@/components/app/CopyButton/CopyButton'
+import { ProportionBar } from '@/components/app/ProportionBar/ProportionBar'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Switch } from '@/components/ui/switch'
+import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { formatGmt } from '../../../utils/formatDateTime'
 import { buildCsv, downloadCsv } from '../../../utils/csv'
-import styles from './TalliesPage.module.css'
 
 const AUTO_REFRESH_MS = 30_000
 const HIGHLIGHT_MS = 1_500
@@ -18,52 +30,6 @@ const INTEGRITY_LABELS: Record<string, string> = {
   success_transactions_without_vote: 'successful payments with no matching vote',
   votes_without_success_transaction: 'votes with no successful payment',
   amount_mismatch_count: "votes where the amount paid doesn't match the quantity",
-}
-
-// --- Small inline icons (aria-hidden, decorative only) ---
-
-function VotesIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
-      <path d="M9 11l3 3 8-8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function PaymentsIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 10h18" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function AmountIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v10M9.5 9.5h3.2a1.8 1.8 0 1 1 0 3.6H9.5m0 0h3.2a1.8 1.8 0 1 1 0 3.6H9.5" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function CheckIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" {...props}>
-      <path d="M4 12l5 5L20 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function WarningIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
-      <path d="M12 3L2 20h20L12 3z" strokeLinejoin="round" />
-      <path d="M12 10v4M12 17.5h.01" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 // --- Helpers ---
@@ -105,47 +71,8 @@ function nomineeMatchesQuery(nominee: TallyNominee, query: string): boolean {
 
 // --- Small building blocks ---
 
-function RankBadge({ rank, tied }: { rank: number; tied: boolean }) {
-  const medal = rank === 1 ? styles.gold : rank === 2 ? styles.silver : rank === 3 ? styles.bronze : ''
-  return (
-    <span className={styles.rankWrap}>
-      <span className={`${styles.rankBadge} ${medal}`} role="img" aria-label={`Rank ${rank}${tied ? ', tied' : ''}`}>
-        {rank}
-      </span>
-      {tied && <span className={styles.tiedLabel}>tied</span>}
-    </span>
-  )
-}
-
-function CopyCodeButton({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // Clipboard access can be blocked (permissions, insecure context);
-      // the code is already shown on screen, so this is a soft failure.
-    }
-  }
-
-  return (
-    <button type="button" className={styles.copyButton} onClick={handleCopy} aria-live="polite">
-      {copied ? 'Copied' : 'Copy'}
-    </button>
-  )
-}
-
-function VoteBar({ votes, maxVotes }: { votes: number; maxVotes: number }) {
-  const percent = maxVotes > 0 ? Math.round((votes / maxVotes) * 100) : 0
-  return (
-    <span className={styles.voteBarTrack} aria-hidden="true">
-      <span className={styles.voteBarFill} style={{ width: `${percent}%` }} />
-    </span>
-  )
-}
+const CELL_CLASS =
+  'p-2 align-middle whitespace-nowrap max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3 max-sm:border-b max-sm:border-border max-sm:py-1.5 max-sm:text-right max-sm:whitespace-normal max-sm:last:border-0 max-sm:before:content-[attr(data-label)] max-sm:before:text-left max-sm:before:font-medium max-sm:before:text-muted-foreground'
 
 function NomineeRow({
   nominee,
@@ -158,31 +85,40 @@ function NomineeRow({
   maxVotes: number
   highlighted: boolean
 }) {
+  const percent = maxVotes > 0 ? nominee.votes / maxVotes : 0
   return (
     <tr
-      className={[!nominee.is_active && styles.inactiveRow, highlighted && styles.highlightRow].filter(Boolean).join(' ') || undefined}
       data-highlighted={highlighted || undefined}
+      className={cn(
+        'border-b border-border transition-colors last:border-0 max-sm:mb-3 max-sm:block max-sm:rounded-lg max-sm:border max-sm:p-2 max-sm:last:mb-0',
+        !nominee.is_active && 'opacity-60',
+        highlighted && 'bg-highlight/20',
+      )}
     >
-      <td data-label="Rank">
+      <td data-label="Rank" className={CELL_CLASS}>
         <RankBadge rank={nominee.rank} tied={tied} />
       </td>
-      <td data-label="Code">
-        <span className={styles.codeGroup}>
-          <span className={styles.codePill}>{nominee.code}</span>
-          <CopyCodeButton code={nominee.code} />
+      <td data-label="Code" className={CELL_CLASS}>
+        <span className="flex items-center gap-1.5">
+          <CodePill code={nominee.code} />
+          <CopyButton text={nominee.code} />
         </span>
       </td>
-      <td data-label="Nominee">
-        {nominee.full_name}
-        {!nominee.is_active && <div className={styles.inactiveNote}>Disqualified or inactive</div>}
-      </td>
-      <td data-label="Votes">
-        <span className={styles.votesCell}>
-          <span className={styles.votesNumber}>{NUMBER_FORMAT.format(nominee.votes)}</span>
-          <VoteBar votes={nominee.votes} maxVotes={maxVotes} />
+      <td data-label="Nominee" className={CELL_CLASS}>
+        <span className="flex flex-col">
+          <span>{nominee.full_name}</span>
+          {!nominee.is_active && <span className="text-xs text-muted-foreground">Disqualified or inactive</span>}
         </span>
       </td>
-      <td data-label="Payments">{NUMBER_FORMAT.format(nominee.successful_payments)}</td>
+      <td data-label="Votes" className={CELL_CLASS}>
+        <span className="flex w-full flex-col items-end gap-1 max-sm:items-end">
+          <span className="tabular-nums">{NUMBER_FORMAT.format(nominee.votes)}</span>
+          <ProportionBar value={percent} className="w-20" />
+        </span>
+      </td>
+      <td data-label="Payments" className={cn(CELL_CLASS, 'text-right')}>
+        {NUMBER_FORMAT.format(nominee.successful_payments)}
+      </td>
     </tr>
   )
 }
@@ -204,70 +140,94 @@ function CategoryCard({
   const panelId = `tally-category-panel-${category.id}`
 
   return (
-    <div className={`card ${styles.categoryCard}`}>
-      <button type="button" id={buttonId} className={styles.cardHeader} aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
-        <span className={styles.cardNameRow}>
-          <span className={styles.cardName}>{category.name}</span>
-          {category.is_test && <span className="status-badge status-badge--test">Test</span>}
+    <Card className="overflow-hidden p-0">
+      <button
+        type="button"
+        id={buttonId}
+        className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={onToggle}
+      >
+        <span className="flex items-center gap-2 font-medium text-foreground">
+          {category.name}
+          {category.is_test && <Badge variant="warning">Test</Badge>}
           {!category.is_active && <StatusBadge status="inactive" />}
         </span>
-        <span className={styles.cardStats}>
+        <span className="ml-auto flex items-center gap-4 text-sm text-muted-foreground">
           <span>{NUMBER_FORMAT.format(category.total_votes)} votes</span>
           <span>{NUMBER_FORMAT.format(category.successful_payments)} payments</span>
           <span>{category.vote_amount_cedis}</span>
         </span>
-        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true">
-          &#9660;
-        </span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+        />
       </button>
 
-      <div id={panelId} role="region" aria-labelledby={buttonId} aria-hidden={!open} inert={!open} className={`${styles.panel} ${open ? styles.panelOpen : ''}`}>
-        <div className={styles.panelInner}>
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        aria-hidden={!open}
+        inert={!open}
+        className={cn('border-t border-border', !open && 'hidden')}
+      >
+        <div className="p-3">
           {category.nominees.length === 0 ? (
-            <p className="page-message">No votes recorded yet.</p>
+            <p className="text-sm text-muted-foreground">No votes recorded yet.</p>
           ) : (
-            <DataTable
-              caption={category.name}
-              colSpan={5}
-              head={
-                <tr>
-                  <th>Rank</th>
-                  <th>Code</th>
-                  <th>Nominee</th>
-                  <th>Votes</th>
-                  <th>Payments</th>
+            <table className="w-full caption-bottom text-sm max-sm:block">
+              <caption className="sr-only">{category.name}</caption>
+              <thead className="max-sm:hidden">
+                <tr className="border-b border-border">
+                  <th scope="col" className="h-10 px-2 text-left align-middle font-medium text-foreground">
+                    Rank
+                  </th>
+                  <th scope="col" className="h-10 px-2 text-left align-middle font-medium text-foreground">
+                    Code
+                  </th>
+                  <th scope="col" className="h-10 px-2 text-left align-middle font-medium text-foreground">
+                    Nominee
+                  </th>
+                  <th scope="col" className="h-10 px-2 text-right align-middle font-medium text-foreground">
+                    Votes
+                  </th>
+                  <th scope="col" className="h-10 px-2 text-right align-middle font-medium text-foreground">
+                    Payments
+                  </th>
                 </tr>
-              }
-            >
-              {category.nominees.map((nominee) => (
-                <NomineeRow
-                  key={nominee.code}
-                  nominee={nominee}
-                  tied={ties.has(nominee.rank)}
-                  maxVotes={maxVotes}
-                  highlighted={highlightedCodes.has(nominee.code)}
-                />
-              ))}
-            </DataTable>
+              </thead>
+              <tbody className="max-sm:block">
+                {category.nominees.map((nominee) => (
+                  <NomineeRow
+                    key={nominee.code}
+                    nominee={nominee}
+                    tied={ties.has(nominee.rank)}
+                    maxVotes={maxVotes}
+                    highlighted={highlightedCodes.has(nominee.code)}
+                  />
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
 function CategorySkeleton() {
   return (
-    <div className={`card ${styles.categoryCard} ${styles.skeletonCard}`} aria-hidden="true">
-      <div className={styles.skeletonHeader}>
-        <span className={styles.skeletonBar} style={{ width: '40%' }} />
-        <span className={styles.skeletonBar} style={{ width: '30%' }} />
-      </div>
-    </div>
+    <Card className="flex flex-row items-center gap-3 px-4 py-3" aria-hidden="true">
+      <Skeleton className="h-5 w-2/5" />
+      <Skeleton className="ml-auto h-5 w-1/4" />
+    </Card>
   )
 }
 
 export function TalliesPage() {
+  usePageTitle('Tallies | Admin')
   const navigate = useNavigate()
   const [tallies, setTallies] = useState<AdminTallies | null>(null)
   const [loading, setLoading] = useState(true)
@@ -394,81 +354,81 @@ export function TalliesPage() {
     : []
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Tallies"
         description="Live vote counts for real categories. Only confirmed payments are counted."
         actions={
           <>
-            <Button variant="secondary" className="btn-sm" onClick={() => load(false)} disabled={loading}>
+            <Button variant="secondary" size="sm" onClick={() => load(false)} disabled={loading}>
               Refresh
             </Button>
-            <label className={styles.switchLabel}>
-              <input type="checkbox" checked={autoRefreshOn} onChange={(e) => setAutoRefreshOn(e.target.checked)} />
+            <label htmlFor="tallies-auto-refresh" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Switch id="tallies-auto-refresh" checked={autoRefreshOn} onCheckedChange={setAutoRefreshOn} />
               Auto-refresh
             </label>
-            <Button variant="secondary" className="btn-sm" onClick={handleDownloadCsv} disabled={!tallies}>
+            <Button variant="secondary" size="sm" onClick={handleDownloadCsv} disabled={!tallies}>
               Download CSV
             </Button>
-            <Button variant="secondary" className="btn-sm" to="/admin/transactions">
-              View transactions
+            <Button variant="secondary" size="sm" asChild>
+              <Link to="/admin/transactions">View transactions</Link>
             </Button>
           </>
         }
       />
 
-      <div className={styles.metaRow}>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span>Updated {formatGmt(generatedAt)}</span>
         <span>{autoRefreshOn ? 'Auto-refresh on' : 'Paused'}</span>
       </div>
 
       {loading && (
-        <div className={styles.categoryList}>
+        <div className="flex flex-col gap-3">
           <CategorySkeleton />
           <CategorySkeleton />
         </div>
       )}
 
       {!loading && error && (
-        <div className={`card ${styles.messageCard}`}>
-          <p className="page-message">We couldn&apos;t load the tallies right now.</p>
+        <Card className="flex flex-col items-center gap-3 p-6 text-center">
+          <p className="text-sm text-muted-foreground">We couldn&apos;t load the tallies right now.</p>
           <Button variant="secondary" onClick={() => load(true)}>
             Retry
           </Button>
-        </div>
+        </Card>
       )}
 
       {!loading && !error && tallies && (
         <>
-          <div className={styles.summaryGrid}>
-            <div className={`card ${styles.summaryCard}`}>
-              <VotesIcon />
-              <span className={styles.summaryLabel}>Total votes</span>
-              <span className={styles.summaryValue}>{NUMBER_FORMAT.format(tallies.totals.total_votes)}</span>
-              <span className={styles.summaryCaption}>confirmed votes</span>
-            </div>
-            <div className={`card ${styles.summaryCard}`}>
-              <PaymentsIcon />
-              <span className={styles.summaryLabel}>Successful payments</span>
-              <span className={styles.summaryValue}>{NUMBER_FORMAT.format(tallies.totals.successful_payments)}</span>
-              <span className={styles.summaryCaption}>paid transactions</span>
-            </div>
-            <div className={`card ${styles.summaryCard}`}>
-              <AmountIcon />
-              <span className={styles.summaryLabel}>Vote amount</span>
-              <span className={styles.summaryValue}>{tallies.totals.vote_amount_cedis}</span>
-              <span className={styles.summaryCaption}>before Hubtel charges</span>
-            </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StatCard
+              label="Total votes"
+              value={NUMBER_FORMAT.format(tallies.totals.total_votes)}
+              caption="confirmed votes"
+              icon={VoteIcon}
+            />
+            <StatCard
+              label="Successful payments"
+              value={NUMBER_FORMAT.format(tallies.totals.successful_payments)}
+              caption="paid transactions"
+              icon={CreditCardIcon}
+            />
+            <StatCard
+              label="Vote amount"
+              value={tallies.totals.vote_amount_cedis}
+              caption="before Hubtel charges"
+              icon={CircleDollarSignIcon}
+            />
           </div>
 
           {tallies.integrity.integrity_ok ? (
-            <div className={`${styles.integrityBar} ${styles.integrityOk}`} role="status">
-              <CheckIcon />
+            <div role="status" className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">
+              <CheckCircle2Icon aria-hidden="true" className="size-4 shrink-0" />
               <span>All integrity checks passed</span>
             </div>
           ) : (
-            <div className={`${styles.integrityBar} ${styles.integrityWarning}`} role="status">
-              <WarningIcon />
+            <div role="status" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+              <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
               <span>
                 Data integrity issues found:{' '}
                 {integrityIssues.map(([key, value], index) => (
@@ -477,24 +437,25 @@ export function TalliesPage() {
                     {NUMBER_FORMAT.format(value as number)} {INTEGRITY_LABELS[key] ?? key}
                   </span>
                 ))}
-                . <Link to="/admin/transactions">Review transactions</Link>
+                . <Link to="/admin/transactions" className="font-medium underline">Review transactions</Link>
               </span>
             </div>
           )}
 
-          {refreshFailed && <p className={styles.refreshNote}>Could not refresh. Showing the last update.</p>}
+          {refreshFailed && <p className="text-sm text-muted-foreground">Could not refresh. Showing the last update.</p>}
 
-          <div className={styles.toolbar}>
-            <div className="field">
-              <label htmlFor="tallies-search">Search nominee or code</label>
-              <input id="tallies-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="tallies-category">Category</label>
-              <select
+          <div className="flex flex-wrap items-end gap-4 rounded-lg border border-border bg-card p-3">
+            <label htmlFor="tallies-search" className="flex flex-col gap-1 text-sm">
+              <span className="text-muted-foreground">Search nominee or code</span>
+              <Input id="tallies-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} className="w-56" />
+            </label>
+            <label htmlFor="tallies-category" className="flex flex-col gap-1 text-sm">
+              <span className="text-muted-foreground">Category</span>
+              <NativeSelect
                 id="tallies-category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value === '' ? '' : Number(e.target.value))}
+                className="w-48"
               >
                 <option value="">All categories</option>
                 {categories.map((category) => (
@@ -502,30 +463,30 @@ export function TalliesPage() {
                     {category.name}
                   </option>
                 ))}
-              </select>
-            </div>
-            <label className={styles.switchLabel}>
-              <input type="checkbox" checked={includeTest} onChange={(e) => setIncludeTest(e.target.checked)} />
+              </NativeSelect>
+            </label>
+            <label htmlFor="tallies-include-test" className="flex items-center gap-2 text-sm">
+              <Switch id="tallies-include-test" checked={includeTest} onCheckedChange={setIncludeTest} />
               Include test categories
             </label>
-            <div className={styles.toolbarActions}>
-              <Button variant="secondary" className="btn-sm" onClick={expandAll} disabled={categories.length === 0}>
+            <div className="ml-auto flex gap-2">
+              <Button variant="secondary" size="sm" onClick={expandAll} disabled={categories.length === 0}>
                 Expand all
               </Button>
-              <Button variant="secondary" className="btn-sm" onClick={collapseAll} disabled={categories.length === 0}>
+              <Button variant="secondary" size="sm" onClick={collapseAll} disabled={categories.length === 0}>
                 Collapse all
               </Button>
             </div>
           </div>
 
-          <p className={styles.showingCount}>
+          <p className="text-sm text-muted-foreground">
             Showing {visibleCategories.length} of {categories.length} categories
           </p>
 
           {categories.length === 0 ? (
-            <p className="page-message">No categories to show.</p>
+            <p className="text-sm text-muted-foreground">No categories to show.</p>
           ) : (
-            <div className={styles.categoryList}>
+            <div className="flex flex-col gap-3">
               {visibleCategories.map((category) => (
                 <CategoryCard
                   key={category.id}
