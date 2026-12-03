@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { CategoriesPage } from './CategoriesPage'
 import { Toaster } from '@/components/ui/sonner'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -112,5 +113,22 @@ describe('CategoriesPage', () => {
     const confirmButtons = screen.getAllByRole('button', { name: /^delete$/i })
     await user.click(confirmButtons[confirmButtons.length - 1])
     expect(mockedDeleteCategory).toHaveBeenCalledWith(1)
+  })
+
+  it('has no accessibility violations with categories listed', async () => {
+    const { container } = renderPage()
+    await screen.findByText('Most Supportive')
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with the add-category form open', async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /add category/i }))
+    await screen.findByLabelText(/^name$/i)
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

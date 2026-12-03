@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { CategoriesPage } from './CategoriesPage'
 import * as client from '../../api/client'
+import { axe } from '../../test/axe'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
@@ -62,5 +63,23 @@ describe('CategoriesPage', () => {
     renderPage()
 
     expect(await screen.findByText(/couldn't load the categories/i)).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with categories loaded', async () => {
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Fashionable', code_letter: 'F', description: 'Best dressed', is_active: true, created_at: '' },
+    ])
+    const { container } = renderPage()
+
+    await screen.findByRole('link', { name: /fashionable/i })
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with no categories', async () => {
+    mockedGetCategories.mockResolvedValue([])
+    const { container } = renderPage()
+
+    await screen.findByText(/categories will be published here soon/i)
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

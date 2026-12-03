@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { RankingsPage } from './RankingsPage'
 import * as client from '../../api/client'
+import { axe } from '../../test/axe'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
@@ -702,5 +703,31 @@ describe('RankingsPage', () => {
     } finally {
       window.matchMedia = originalMatchMedia
     }
+  })
+
+  it('has no accessibility violations with categories collapsed', async () => {
+    mockedGetRankings.mockResolvedValue({ visible: true, generated_at: '2026-11-30T12:00:00Z', categories: TWO_CATEGORIES })
+    const { container } = renderPage()
+
+    await screen.findByRole('button', { name: /cat a/i })
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with a category expanded', async () => {
+    mockedGetRankings.mockResolvedValue({ visible: true, generated_at: '2026-11-30T12:00:00Z', categories: TWO_CATEGORIES })
+    const user = userEvent.setup()
+    const { container } = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+    await screen.findByText('Jane Doe')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations when rankings are not visible', async () => {
+    mockedGetRankings.mockResolvedValue({ visible: false, message: 'Rankings are not available right now.' })
+    const { container } = renderPage()
+
+    await screen.findByText('Rankings are not available right now.')
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

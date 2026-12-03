@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { NomineesPage } from './NomineesPage'
 import { Toaster } from '@/components/ui/sonner'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -103,5 +104,26 @@ describe('NomineesPage', () => {
     await user.click(confirmButton)
 
     await waitFor(() => expect(mockedDeactivateNominee).toHaveBeenCalledWith(10, 'Ineligible'))
+  })
+
+  it("has no accessibility violations with a category's nominees listed", async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /most supportive/i }))
+    await screen.findByText('Jane Doe')
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with the detail panel open', async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /most supportive/i }))
+    await user.click(await screen.findByRole('button', { name: /^view$/i }))
+    await screen.findByLabelText(/full name/i)
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

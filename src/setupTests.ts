@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest'
+import 'vitest-axe/extend-expect'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
+import * as matchers from 'vitest-axe/matchers'
+import { expect } from 'vitest'
+
+expect.extend(matchers)
 
 // RTL doesn't auto-cleanup unless the runner exposes global afterEach.
 afterEach(cleanup)

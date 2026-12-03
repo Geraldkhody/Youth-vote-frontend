@@ -17,7 +17,7 @@ export function FaqPage() {
       <Accordion type="single" collapsible className="max-w-[720px]">
         {items.map((item) => (
           <AccordionItem key={item.question} value={item.question}>
-            <AccordionTrigger>{item.question}</AccordionTrigger>
+            <AccordionTrigger headingLevel={2}>{item.question}</AccordionTrigger>
             <AccordionContent>{item.answer}</AccordionContent>
           </AccordionItem>
         ))}

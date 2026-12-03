@@ -59,7 +59,7 @@ function contrastRatio(hexA, hexB) {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-// [token prefix, label] — each is checked as (sc-<prefix>, sc-<prefix>-foreground)
+// [token prefix, label] — each is checked as (<prefix>, <prefix>-foreground)
 const TEXT_PAIRS = [
   ['background', 'foreground', 'background / foreground'],
   ['card', 'card-foreground', 'card / card-foreground'],
@@ -83,8 +83,8 @@ function checkTheme(tokens, themeName) {
   let allNormalTextPass = true
 
   for (const [bgKey, fgKey, label] of TEXT_PAIRS) {
-    const bg = tokens[`sc-${bgKey}`]
-    const fg = tokens[`sc-${fgKey}`]
+    const bg = tokens[bgKey]
+    const fg = tokens[fgKey]
     const ratio = contrastRatio(bg, fg)
     const pass = ratio >= NORMAL_TEXT_MIN
     if (!pass) allNormalTextPass = false
@@ -92,7 +92,7 @@ function checkTheme(tokens, themeName) {
   }
 
   // UI component pair: border against background, 3:1, reported only.
-  const borderRatio = contrastRatio(tokens['sc-border'], tokens['sc-background'])
+  const borderRatio = contrastRatio(tokens['border'], tokens['background'])
   rows.push({
     theme: themeName,
     label: 'border / background (UI component)',

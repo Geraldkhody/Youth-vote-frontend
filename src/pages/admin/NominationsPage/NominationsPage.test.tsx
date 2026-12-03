@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { NominationsPage } from './NominationsPage'
 import { Toaster } from '@/components/ui/sonner'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -120,5 +121,20 @@ describe('NominationsPage', () => {
     await user.click(within(dialog).getByRole('button', { name: /confirm merge/i }))
 
     expect(await screen.findByText('Nominee not found.')).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with a pending nomination listed', async () => {
+    const { container } = renderPage()
+    await screen.findByRole('button', { name: /approve/i })
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with no nominations', async () => {
+    mockedGetNominations.mockResolvedValue([])
+    const { container } = renderPage()
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

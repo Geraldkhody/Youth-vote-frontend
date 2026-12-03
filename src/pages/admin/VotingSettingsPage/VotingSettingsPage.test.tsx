@@ -6,6 +6,7 @@ import { VotingSettingsPage } from './VotingSettingsPage'
 import { Toaster } from '@/components/ui/sonner'
 import * as client from '../../../api/client'
 import { ApiError } from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -438,5 +439,24 @@ describe('VotingSettingsPage', () => {
     // is found by id, not by an accessible query, while the dialog is open.
     expect(document.getElementById('rankings-show-levels')).toBeDisabled()
     resolveUpdate({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
+  })
+
+  it('has no accessibility violations once settings have loaded', async () => {
+    const { container } = renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with a confirm dialog open', async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    const [trigger] = screen.getAllByRole('button', { name: /pause voting/i })
+    await user.click(trigger)
+    await screen.findByRole('alertdialog')
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

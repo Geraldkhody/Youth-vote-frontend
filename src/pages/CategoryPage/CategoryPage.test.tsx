@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { CategoryPage } from './CategoryPage'
 import * as client from '../../api/client'
+import { axe } from '../../test/axe'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
@@ -88,5 +89,27 @@ describe('CategoryPage', () => {
     renderPage('999')
 
     expect(await screen.findByText(/category not found/i)).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with nominees loaded', async () => {
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Fashionable', code_letter: 'F', description: null, is_active: true, created_at: '' },
+    ])
+    mockedGetNominees.mockResolvedValue([{ id: 10, code: 'F65', full_name: 'Test Nominee', category_id: 1 }])
+    const { container } = renderPage('1')
+
+    await screen.findByText('Test Nominee')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with an empty state', async () => {
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Fashionable', code_letter: 'F', description: null, is_active: true, created_at: '' },
+    ])
+    mockedGetNominees.mockResolvedValue([])
+    const { container } = renderPage('1')
+
+    await screen.findByText(/no approved nominees yet/i)
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

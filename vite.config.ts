@@ -11,6 +11,9 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: {
+    manifest: true,
+  },
   server: {
     proxy: {
       // Routes API calls to the backend during local dev so relative paths

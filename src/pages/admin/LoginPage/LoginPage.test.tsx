@@ -5,6 +5,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { LoginPage } from './LoginPage'
 import { AuthProvider } from '../../../context/AuthContext'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -77,5 +78,25 @@ describe('LoginPage', () => {
 
     resolveLogin({ name: 'Admin User', email: 'admin@example.com' })
     await waitFor(() => expect(mockedLogin).toHaveBeenCalledWith('admin@example.com', 'secret'))
+  })
+
+  it('has no accessibility violations', async () => {
+    const { container } = renderPage()
+    await screen.findByLabelText('Email')
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with a login error shown', async () => {
+    const user = userEvent.setup()
+    mockedLogin.mockRejectedValue(new client.ApiError('Invalid email or password', 401))
+    const { container } = renderPage()
+
+    await user.type(screen.getByLabelText('Email'), 'admin@example.com')
+    await user.type(screen.getByLabelText('Password'), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: /^log in$/i }))
+    await screen.findByRole('alert')
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

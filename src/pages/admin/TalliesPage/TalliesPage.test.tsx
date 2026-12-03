@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { TalliesPage } from './TalliesPage'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -355,5 +356,22 @@ describe('TalliesPage', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('has no accessibility violations with categories collapsed', async () => {
+    const { container } = renderPage()
+    await screen.findByRole('button', { name: /most supportive/i })
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with a category expanded', async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /most supportive/i }))
+    await screen.findByText('Jane Doe')
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

@@ -4,7 +4,7 @@
 // changes) — the inline copy runs first, synchronously, before first paint,
 // so there is never a flash; this module re-applies the same result once
 // React mounts and keeps listening for system-setting changes afterwards.
-export function applyDarkClass(isDark: boolean): void {
+function applyDarkClass(isDark: boolean): void {
   document.documentElement.classList.toggle('dark', isDark)
 }
 

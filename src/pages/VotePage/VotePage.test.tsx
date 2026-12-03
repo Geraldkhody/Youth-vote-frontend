@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { VotePage } from './VotePage'
 import * as client from '../../api/client'
+import { axe } from '../../test/axe'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
@@ -76,5 +77,17 @@ describe('VotePage', () => {
     const buttons = screen.getAllByRole('button').map((b) => b.textContent?.toLowerCase() ?? '')
     expect(buttons.some((text) => text.includes('vote') && !text.includes('voting'))).toBe(false)
     expect(buttons.some((text) => text.includes('pay'))).toBe(false)
+  })
+
+  it('has no accessibility violations with a nominee found', async () => {
+    const user = userEvent.setup()
+    const { container } = renderVotePage()
+
+    await screen.findByText(/GH₵1\.00/)
+    await user.type(screen.getByLabelText(/nominee code/i), 'F65')
+    await user.click(screen.getByRole('button', { name: /check code/i }))
+
+    await screen.findByText(/Test Nominee/)
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

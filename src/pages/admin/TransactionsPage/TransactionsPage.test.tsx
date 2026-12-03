@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { TransactionsPage } from './TransactionsPage'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -105,5 +106,21 @@ describe('TransactionsPage', () => {
     await screen.findByText(/needs review/i)
     expect(consoleSpy).not.toHaveBeenCalled()
     consoleSpy.mockRestore()
+  })
+
+  it('has no accessibility violations with a transaction listed', async () => {
+    mockedGetTransactions.mockResolvedValue([NEEDS_REVIEW_TRANSACTION])
+    const { container } = renderPage()
+
+    await screen.findByText(/needs review/i)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with no transactions', async () => {
+    mockedGetTransactions.mockResolvedValue([])
+    const { container } = renderPage()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

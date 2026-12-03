@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { AuditLogPage } from './AuditLogPage'
 import * as client from '../../../api/client'
+import { axe } from '../../../test/axe'
 
 vi.mock('../../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../../api/client')
@@ -37,5 +38,20 @@ describe('AuditLogPage', () => {
     expect(screen.queryByText(/password/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/hunter2/)).not.toBeInTheDocument()
     expect(screen.queryByText(/abc123/)).not.toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with entries listed', async () => {
+    const { container } = render(<AuditLogPage />)
+    await screen.findByText('View')
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with no entries', async () => {
+    mockedGetAuditLog.mockResolvedValue([])
+    const { container } = render(<AuditLogPage />)
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

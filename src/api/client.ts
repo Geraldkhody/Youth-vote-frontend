@@ -84,7 +84,7 @@ export interface AuditLogEntry {
   created_at: string
 }
 
-export type VotingState = 'not_scheduled' | 'upcoming' | 'open' | 'paused' | 'closed'
+type VotingState = 'not_scheduled' | 'upcoming' | 'open' | 'paused' | 'closed'
 
 export interface VotingStatus {
   state: VotingState
@@ -231,7 +231,7 @@ export function getVotingStatus(): Promise<VotingStatus> {
 
 // --- Nomination status (public) ---
 
-export type NominationState = 'open' | 'closed' | 'closing_scheduled'
+type NominationState = 'open' | 'closed' | 'closing_scheduled'
 
 export interface NominationStatus {
   state: NominationState
@@ -436,7 +436,7 @@ export interface TallyCategory {
   nominees: TallyNominee[]
 }
 
-export interface TalliesIntegrity {
+interface TalliesIntegrity {
   success_transactions_without_vote: number
   votes_without_success_transaction: number
   amount_mismatch_count: number

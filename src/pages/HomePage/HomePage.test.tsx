@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { HomePage } from './HomePage'
 import * as client from '../../api/client'
+import { axe } from '../../test/axe'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
@@ -105,5 +106,23 @@ describe('HomePage', () => {
 
     expect(screen.queryByRole('link', { name: /nominate someone/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^nominate$/i })).not.toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with categories loaded', async () => {
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Most Supportive', code_letter: 'A', description: 'For the biggest cheerleader', is_active: true, created_at: '' },
+    ])
+    const { container } = renderHomePage()
+    await screen.findByText('Most Supportive')
+
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with no categories', async () => {
+    mockedGetCategories.mockResolvedValue([])
+    const { container } = renderHomePage()
+    await screen.findByText(/categories will be published here soon/i)
+
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

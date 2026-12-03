@@ -19,20 +19,18 @@ A parish youth awards system. Public users nominate people for award categories 
 
 - Vite, React, TypeScript (react-ts template), react-router-dom, vitest with @testing-library/react.
 - Experienced-level React: function components, hooks, typed API responses, small custom hooks where they help.
-- No Redux. Tailwind v4, with the theme defined in CSS (`src/styles/theme.css`, the "Fresh Green" theme — see `docs/UI_MIGRATION.md`). shadcn/ui-style components are generated into `src/components/ui` and then owned by us — edit them directly, don't treat them as a vendored library.
+- No Redux. Tailwind v4 + shadcn/ui-style components — the Tailwind/shadcn migration is complete (see `docs/UI_MIGRATION.md`, now the final design guide). `src/styles/theme.css` is the only CSS file in the project; there is no plain CSS, no CSS Module, and nothing left to coexist with.
+- Build every page from the component inventory in `docs/UI_MIGRATION.md` — `src/components/ui` (shadcn primitives, generated then owned by us — edit directly, don't treat as vendored) and `src/components/app` (composed app components). Never rebuild one by hand in a page; add a new shadcn primitive via its CLI, or a new app component, and add it to that inventory.
 - Use the `cn()` helper (from `cn`, re-exported via `@/lib/utils`) to merge class names, instead of template-literal string concatenation.
-- Use theme tokens only: Tailwind utility classes backed by the theme (`bg-primary`, `text-muted-foreground`, `border-border`, etc.). No arbitrary colour values (`bg-[#abc123]`) and no one-off pixel sizes, unless documented as an exception in `docs/UI_MIGRATION.md`.
-- No new plain CSS files. Legacy plain-CSS files (`src/index.css`, `src/styles/tokens.css`, and the existing `*.module.css` files) shrink phase by phase and are deleted in Phase 4 — see `docs/UI_MIGRATION.md` for the phase list and the current coexistence approach (cascade layers, so legacy CSS keeps winning over Tailwind's output until it is deliberately removed).
-- Every page still following the legacy pattern lives in its own folder named after it, containing its `.tsx` file, its `.module.css` file if it has component-specific styles, and its `.test.tsx` file if it has tests (e.g. `src/pages/NomineesPage/NomineesPage.tsx` + `NomineesPage.module.css`). Import CSS Modules as `styles` and reference classes via `styles.foo`. New, Tailwind-based components don't get a `.module.css`.
-- Styles genuinely shared across multiple legacy components (buttons, form fields, cards, tables, status messages, page layout) stay as plain global classes in `src/index.css` for now, until their consuming pages move to Tailwind. Only give a component its own `.module.css` for styles unique to that component. A component with no component-specific styles has no CSS file.
-- To style a global class nested inside a CSS Module selector (e.g. a shared `.btn` inside `.detail`), wrap it in `:global(...)` so CSS Modules doesn't hash it.
-- Mobile first. Inputs and buttons at least 44px tall. Admin tables scroll horizontally on small screens.
-- All API calls go through `src/api/client.ts`, using `credentials: "include"`. No `fetch` calls in components.
+- Theme tokens only: Tailwind utility classes backed by `src/styles/theme.css` (`bg-primary`, `text-muted-foreground`, `border-border`, etc.). No arbitrary colour values (`bg-[#abc123]`) and no one-off pixel sizes, unless documented as an exception in `docs/UI_MIGRATION.md`. No new `.css` file outside `theme.css`. `npm run check:styles` enforces both.
+- Mobile first. Inputs and buttons at least 44px tall. Admin tables scroll horizontally (stacked cards below 640px via `DataTable`) on small screens.
+- Every public route and every admin page needs an axe accessibility test (`src/test/axe.ts`) in its main states, in its own `<Page>.test.tsx`. One `<h1>` per page, correct heading order, every form control labelled, every icon-only button has `aria-label`.
+- All API calls go through `src/api/client.ts`. No `fetch` calls in components.
 - Errors from the server are shown as returned in the `error` field of the response body.
-- A 401 on an admin call sends the user to `/admin/login`.
-- Admin pages sit behind `RequireAdmin`.
+- A 401 on an admin call sends the user to `/admin/login`. Admin pages sit behind `RequireAdmin`.
 - Dev server proxies `/api` to `http://127.0.0.1:5001`, so no CORS changes are needed.
 - The backend is the source of truth. Do not change the backend from the frontend session. If an endpoint is missing or differs from the contract, record it and build to the real shape.
+- Never log a phone number or an auth token with `console.*`.
 - Tests run from inside `frontend/`: `npm test` (which runs `vitest run`).
 
 ## Commands
@@ -41,3 +39,5 @@ A parish youth awards system. Public users nominate people for award categories 
 - Dev server: `npm run dev`
 - Test: `npm test`
 - Build: `npm run build`
+- Full pre-deploy check (tests, build, contrast, styles, unused code, bundle): `npm run verify`
+- Optional visual/overflow screenshots (needs Playwright's Chromium installed): `npm run screenshots`

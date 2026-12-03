@@ -5,6 +5,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { NominatePage } from './NominatePage'
 import * as client from '../../api/client'
 import { ApiError } from '../../api/client'
+import { axe } from '../../test/axe'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof client>('../../api/client')
@@ -113,5 +114,26 @@ describe('NominatePage', () => {
 
     expect(await screen.findByText('Nominations are closed.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /submit nomination/i })).not.toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with the form open', async () => {
+    mockedGetCategories.mockResolvedValue([{ id: 1, name: 'Fashionable', code_letter: 'F', description: null, is_active: true, created_at: '' }])
+    const { container } = renderPage()
+
+    await screen.findByRole('heading', { name: /nominate someone/i })
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations when nominations are closed', async () => {
+    mockedGetCategories.mockResolvedValue([])
+    mockedGetNominationStatus.mockResolvedValue({
+      state: 'closed',
+      is_open: false,
+      nominations_closes_at: '2026-11-20T00:00:00Z',
+    })
+    const { container } = renderPage()
+
+    await screen.findByRole('heading', { name: /nominations are closed/i })
+    expect(await axe(container)).toHaveNoViolations()
   })
 })
