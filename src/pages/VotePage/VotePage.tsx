@@ -1,16 +1,26 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { PageContainer } from '@/components/app/PageContainer/PageContainer'
+import { FormField } from '@/components/app/FormField/FormField'
+import { DialCode } from '@/components/app/DialCode/DialCode'
 import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
-import { UssdDialBlock } from '../../components/UssdDialBlock/UssdDialBlock'
-import { Card } from '../../components/ui/Card/Card'
-import { Button } from '../../components/ui/Button/Button'
 import { useVotingStatus } from '../../hooks/useVotingStatus'
 import { useNomineeDirectory } from '../../hooks/useNomineeDirectory'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import { USSD_CODE } from '../../config'
-import styles from './VotePage.module.css'
+
+const OTHER_STEPS = [
+  'Choose a category, or enter the nominee’s code directly if you already have it.',
+  'Enter how many votes you want to buy.',
+  'Confirm the amount shown on your phone.',
+  'Approve the Mobile Money prompt on your phone to complete payment.',
+]
 
 export function VotePage() {
+  usePageTitle('Vote')
   const { status, loading: statusLoading, error: statusError } = useVotingStatus()
   const { lookup, loading: directoryLoading, error: directoryError } = useNomineeDirectory()
   const [code, setCode] = useState('')
@@ -22,72 +32,57 @@ export function VotePage() {
   }
 
   const result = searched ? lookup(searched) : null
-
   const feeText = status?.vote_fee_display ?? 'the live fee shown on this page'
 
-  const otherSteps = [
-    'Choose a category, or enter the nominee’s code directly if you already have it.',
-    'Enter how many votes you want to buy.',
-    'Confirm the amount shown on your phone.',
-    'Approve the Mobile Money prompt on your phone to complete payment.',
-  ]
-
   return (
-    <div className={styles.page}>
-      <PublicHeader />
+    <PageContainer variant="narrow" className="flex flex-col gap-6 py-12 md:py-20">
+      <h1 className="text-4xl font-semibold tracking-tight text-foreground md:text-5xl">How to vote</h1>
+      <VotingBanner status={status} loading={statusLoading} error={statusError} />
 
-      <section className={styles.container}>
-        <h1 className={styles.heading}>How to vote</h1>
-        <VotingBanner status={status} loading={statusLoading} error={statusError} />
-
-        <Card className={styles.stepsCard}>
-          <ol className={styles.stepsList}>
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <ol className="list-decimal space-y-3 pl-5 leading-relaxed text-foreground">
             <li>
               {USSD_CODE ? `Dial ${USSD_CODE} on your phone.` : 'Dial the USSD code for this event on your phone.'}
-              <UssdDialBlock />
+              <DialCode />
             </li>
-            {otherSteps.map((step) => (
+            {OTHER_STEPS.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <p className={styles.note}>
+          <p className="text-sm text-muted-foreground">
             Each vote costs {feeText}. Hubtel may add a small charge of its own on top of this amount. You can buy
             as many votes as you like for any nominee.
           </p>
-        </Card>
+        </CardContent>
+      </Card>
 
-        <Card className={styles.lookupCard}>
-          <h2 className={styles.lookupHeading}>Look up a nominee code</h2>
-          <p className={styles.lookupHint}>
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <h2 className="text-lg font-semibold text-foreground">Look up a nominee code</h2>
+          <p className="text-sm text-muted-foreground">
             Already have a nominee&apos;s code? Check who it belongs to before you dial.
           </p>
-          <form onSubmit={handleSubmit} className={styles.lookupForm}>
-            <div className="field">
-              <label htmlFor="nominee_code">Nominee code</label>
-              <input
-                id="nominee_code"
-                type="text"
-                placeholder="e.g. F65"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </div>
+          <form onSubmit={handleSubmit} className="flex flex-col items-start gap-3">
+            <FormField id="nominee_code" label="Nominee code">
+              <Input placeholder="e.g. F65" value={code} onChange={(e) => setCode(e.target.value)} />
+            </FormField>
             <Button type="submit" variant="secondary" disabled={directoryLoading}>
               {directoryLoading ? 'Loading nominees…' : 'Check code'}
             </Button>
           </form>
 
-          {directoryError && <p className="error-message">{directoryError}</p>}
+          {directoryError && <p className="text-sm text-destructive">{directoryError}</p>}
 
           {searched && !directoryLoading && (
-            <p className={styles.lookupResult} role="status">
+            <p role="status" className="font-semibold text-foreground">
               {result
                 ? `${result.nominee.full_name} — ${result.category.name} (code ${result.nominee.code})`
                 : 'No nominee found for that code.'}
             </p>
           )}
-        </Card>
-      </section>
-    </div>
+        </CardContent>
+      </Card>
+    </PageContainer>
   )
 }

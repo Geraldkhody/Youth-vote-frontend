@@ -1,10 +1,15 @@
 import { Link } from 'react-router-dom'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { PageContainer } from '@/components/app/PageContainer/PageContainer'
+import { SectionHeader } from '@/components/app/SectionHeader/SectionHeader'
+import { DialCode } from '@/components/app/DialCode/DialCode'
 import { useCategories } from '../../hooks/useCategories'
 import { useVotingStatus } from '../../hooks/useVotingStatus'
 import { useNominationStatus } from '../../hooks/useNominationStatus'
-import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
-import { UssdDialBlock } from '../../components/UssdDialBlock/UssdDialBlock'
 import { HeroIllustration } from '../../components/illustrations/HeroIllustration/HeroIllustration'
 import { NominateIcon } from '../../components/illustrations/NominateIcon/NominateIcon'
 import { ReviewIcon } from '../../components/illustrations/ReviewIcon/ReviewIcon'
@@ -13,17 +18,8 @@ import { CelebrateIcon } from '../../components/illustrations/CelebrateIcon/Cele
 import { StarIcon } from '../../components/illustrations/StarIcon/StarIcon'
 import { UssdIcon } from '../../components/illustrations/UssdIcon/UssdIcon'
 import { ResultsIcon } from '../../components/illustrations/ResultsIcon/ResultsIcon'
-import { PatternBackground } from '../../components/illustrations/PatternBackground/PatternBackground'
-import { Button } from '../../components/ui/Button/Button'
-import { Card } from '../../components/ui/Card/Card'
-import { StepCard } from '../../components/ui/StepCard/StepCard'
-import { FeatureCard } from '../../components/ui/FeatureCard/FeatureCard'
-import { ImageCard } from '../../components/ui/ImageCard/ImageCard'
-import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader'
-import { Accordion } from '../../components/ui/Accordion/Accordion'
-import { Reveal } from '../../components/ui/Reveal/Reveal'
 import { EVENT_NAME, EVENT_TAGLINE } from '../../config'
-import styles from './HomePage.module.css'
+import { buildFaqItems } from '../../data/faq'
 
 const STEPS = [
   { number: '01', Icon: NominateIcon, title: 'Nominate', text: 'Anyone can nominate a young person, for free, through a short form.' },
@@ -43,172 +39,194 @@ const FEATURES = [
 
 const PAYMENT_METHODS = ['MTN MoMo', 'Telecel Cash', 'AT Money']
 
-function buildFaqItems(voteFeeDisplay: string) {
-  return [
-    { question: 'Does it cost anything to nominate someone?', answer: 'No. Nominating someone is completely free.' },
-    { question: 'How much does a vote cost?', answer: `Each vote costs ${voteFeeDisplay}, paid through Mobile Money.` },
-    {
-      question: 'Do I need internet access to vote?',
-      answer: 'No. Voting runs through the USSD menu, which works on any phone without internet.',
-    },
-    {
-      question: 'What happens after I submit a nomination?',
-      answer: 'The committee reviews every nomination before it is approved and published for voting.',
-    },
-    {
-      question: 'When will results be available?',
-      answer: 'Results are published after the voting period closes.',
-    },
-  ]
+function NominateCta({ closed, children }: { closed: boolean; children: string }) {
+  if (closed) {
+    return <span className="text-sm font-medium text-muted-foreground">Nominations closed</span>
+  }
+  return (
+    <Button asChild variant="highlight">
+      <Link to="/nominate">{children}</Link>
+    </Button>
+  )
 }
 
 export function HomePage() {
+  usePageTitle('Home')
   const { categories, loading, error } = useCategories()
   const { status, loading: statusLoading, error: statusError } = useVotingStatus()
   const { status: nominationStatus } = useNominationStatus()
   const nominationsClosed = nominationStatus?.state === 'closed'
 
   return (
-    <div className={styles.page}>
-      <PublicHeader />
-
-      <section className={styles.hero}>
-        <div className={styles.heroInner}>
-          <div className={styles.heroText}>
-            <h1 className={styles.heroHeading}>{EVENT_NAME}</h1>
-            <p className={styles.heroTagline}>{EVENT_TAGLINE}</p>
-            <div className={styles.heroActions}>
-              {nominationsClosed ? (
-                <span className="nominations-closed-label">Nominations closed</span>
-              ) : (
-                <Button to="/nominate" variant="accent">
-                  Nominate someone
-                </Button>
-              )}
-              <Button to="/nominees" variant="secondary">
-                See nominees
+    <>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-primary/10 to-background py-12 md:py-20">
+        <PageContainer className="flex flex-col items-center gap-8 text-center md:flex-row md:text-left">
+          <div className="flex max-w-[640px] flex-col items-center gap-4 md:items-start">
+            <h1 className="text-4xl font-semibold tracking-tight text-foreground md:text-5xl">{EVENT_NAME}</h1>
+            <p className="text-lg leading-relaxed text-muted-foreground">{EVENT_TAGLINE}</p>
+            <div className="flex flex-wrap justify-center gap-3 md:justify-start">
+              <NominateCta closed={nominationsClosed}>Nominate someone</NominateCta>
+              <Button asChild variant="secondary">
+                <Link to="/categories">Browse categories</Link>
               </Button>
             </div>
           </div>
-          <div className={styles.heroMedia}>
-            {/* Organiser photo goes here: src/assets/images/hero.jpg (see src/assets/images/README.md).
-                Falls back to the SVG illustration below when no photo file is present. */}
+          <div className="w-full max-w-[420px] flex-1">
             <HeroIllustration />
           </div>
-        </div>
+        </PageContainer>
       </section>
 
-      <section className={styles.container}>
+      <PageContainer className="py-8">
         <VotingBanner status={status} loading={statusLoading} error={statusError} />
+      </PageContainer>
+
+      {/* Two paths */}
+      <section className="py-12 md:py-20">
+        <PageContainer className="grid gap-6 sm:grid-cols-2">
+          <Card>
+            <CardContent className="flex flex-col gap-3 p-6">
+              <span className="text-xs font-bold tracking-wide text-highlight uppercase">Free</span>
+              <h2 className="text-2xl font-semibold text-foreground">Nominate someone</h2>
+              <p className="leading-relaxed text-muted-foreground">
+                Know a young person who serves, leads or inspires in the parish? Put their name forward in a short
+                form.
+              </p>
+              <div>
+                <NominateCta closed={nominationsClosed}>Start a nomination</NominateCta>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="flex flex-col gap-3 p-6">
+              <span className="text-xs font-bold tracking-wide text-primary uppercase">Paid by Mobile Money</span>
+              <h2 className="text-2xl font-semibold text-foreground">Vote for a nominee</h2>
+              <p className="leading-relaxed text-muted-foreground">
+                Browse approved nominees, then cast your vote through the USSD menu.{' '}
+                {statusLoading || !status ? 'Each vote has a fee.' : `Each vote costs ${status.vote_fee_display}.`}
+              </p>
+              <div>
+                <Button asChild variant="secondary">
+                  <Link to="/vote">How voting works</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </PageContainer>
       </section>
 
-      <Reveal as="section" className={`${styles.section} ${styles.container}`}>
-        <div className={styles.pathsGrid}>
-          <Card tone="brand" className={styles.pathCard}>
-            <span className={styles.pathEyebrow}>Free</span>
-            <h2 className={styles.pathHeading}>Nominate someone</h2>
-            <p className={styles.pathText}>
-              Know a young person who serves, leads or inspires in the parish? Put their name forward in a short form.
-            </p>
-            {nominationsClosed ? (
-              <span className="nominations-closed-label">Nominations closed</span>
-            ) : (
-              <Button to="/nominate" variant="accent">
-                Start a nomination
-              </Button>
-            )}
-          </Card>
-          <Card accentTop className={styles.pathCard}>
-            <span className={styles.pathEyebrow}>Paid by Mobile Money</span>
-            <h2 className={styles.pathHeading}>Vote for a nominee</h2>
-            <p className={styles.pathText}>
-              Browse approved nominees, then cast your vote through the USSD menu.{' '}
-              {statusLoading || !status ? 'Each vote has a fee.' : `Each vote costs ${status.vote_fee_display}.`}
-            </p>
-            <div className={styles.pathActions}>
-              <Button to="/nominees" variant="primary">
-                Browse nominees
-              </Button>
-              <Button to="/vote" variant="secondary">
-                How voting works
-              </Button>
-              <Button to="/rankings" variant="secondary">
-                Live rankings
-              </Button>
-            </div>
-            <UssdDialBlock />
-          </Card>
-        </div>
-      </Reveal>
-
-      <Reveal as="section" className={`${styles.section} ${styles.container}`}>
-        <SectionHeader eyebrow="Process" heading="How it works" support="From nomination to the awards night, in four steps." />
-        <div className={styles.stepsGrid}>
-          {STEPS.map(({ number, Icon, title, text }) => (
-            <StepCard key={title} number={number} icon={<Icon />} title={title} text={text} />
-          ))}
-        </div>
-      </Reveal>
-
-      <Reveal as="section" className={`${styles.section} ${styles.container}`}>
-        <SectionHeader eyebrow="Awards" heading="Categories" support="Browse the categories open for nomination and voting." />
-        {loading && <p className="page-message">Loading categories…</p>}
-        {!loading && error && (
-          <p className="page-message">We couldn&apos;t load the categories right now. Please try again shortly.</p>
-        )}
-        {!loading && !error && categories.length === 0 && (
-          <p className="page-message">Categories will be published here soon.</p>
-        )}
-        {!loading && !error && categories.length > 0 && (
-          <div className={styles.categoryGrid}>
-            {categories.map((category, index) => (
-              <ImageCard
-                key={category.id}
-                title={category.name}
-                line={category.description ?? 'See approved nominees in this category.'}
-                to="/nominees"
-                pattern={<PatternBackground variant={index} />}
-              />
+      {/* How it works */}
+      <section className="py-12 md:py-20">
+        <PageContainer className="flex flex-col gap-10">
+          <SectionHeader eyebrow="Process" heading="How it works" support="From nomination to the awards night, in four steps." />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(({ number, Icon, title, text }) => (
+              <div key={title} className="flex flex-col items-center gap-3 text-center">
+                <span className="text-sm font-semibold text-muted-foreground">{number}</span>
+                <Icon />
+                <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+                <p className="text-sm text-muted-foreground">{text}</p>
+              </div>
             ))}
           </div>
-        )}
-      </Reveal>
+        </PageContainer>
+      </section>
 
-      <Reveal as="section" className={`${styles.section} ${styles.container}`}>
-        <SectionHeader eyebrow="Why this works" heading="Built to be simple and fair" align="center" />
-        <div className={styles.featuresGrid}>
-          {FEATURES.map(({ Icon, title, text }) => (
-            <FeatureCard key={title} icon={<Icon />} title={title} text={text} />
-          ))}
-        </div>
-      </Reveal>
+      {/* Categories preview */}
+      <section className="py-12 md:py-20">
+        <PageContainer className="flex flex-col gap-10">
+          <SectionHeader eyebrow="Awards" heading="Categories" support="Browse the categories open for nomination and voting." />
+          {loading && <p className="text-center text-muted-foreground">Loading categories…</p>}
+          {!loading && error && (
+            <p className="text-center text-muted-foreground">We couldn&apos;t load the categories right now. Please try again shortly.</p>
+          )}
+          {!loading && !error && categories.length === 0 && (
+            <p className="text-center text-muted-foreground">Categories will be published here soon.</p>
+          )}
+          {!loading && !error && categories.length > 0 && (
+            <>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {categories.slice(0, 6).map((category) => (
+                  <Link key={category.id} to={`/categories/${category.id}`} className="block">
+                    <Card className="h-full transition-shadow hover:shadow-md">
+                      <CardContent className="flex flex-col gap-2 p-6">
+                        <h3 className="text-lg font-semibold text-foreground">{category.name}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {category.description ?? 'See approved nominees in this category.'}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+              <div className="flex justify-center">
+                <Button asChild variant="secondary">
+                  <Link to="/categories">See all categories</Link>
+                </Button>
+              </div>
+            </>
+          )}
+        </PageContainer>
+      </section>
 
-      <Reveal as="section" className={`${styles.section} ${styles.container}`}>
-        <h2 className={styles.paymentHeading}>Pay with</h2>
-        <div className={styles.paymentStrip}>
-          {PAYMENT_METHODS.map((method) => (
-            <span className={styles.paymentPill} key={method}>
-              {method}
-            </span>
-          ))}
-        </div>
-      </Reveal>
+      {/* Features */}
+      <section className="py-12 md:py-20">
+        <PageContainer className="flex flex-col gap-10">
+          <SectionHeader eyebrow="Why this works" heading="Built to be simple and fair" />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ Icon, title, text }) => (
+              <div key={title} className="flex flex-col gap-2">
+                <Icon />
+                <h3 className="text-base font-semibold text-foreground">{title}</h3>
+                <p className="text-sm text-muted-foreground">{text}</p>
+              </div>
+            ))}
+          </div>
+        </PageContainer>
+      </section>
 
-      <Reveal as="section" className={`${styles.section} ${styles.container}`}>
-        <div className={styles.faqGrid}>
+      {/* Ways to vote */}
+      <section className="py-12 md:py-20">
+        <PageContainer className="flex flex-col items-center gap-6">
+          <h2 className="text-2xl font-semibold text-foreground md:text-3xl">Pay with</h2>
+          <div className="flex flex-wrap justify-center gap-3">
+            {PAYMENT_METHODS.map((method) => (
+              <span key={method} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold text-foreground">
+                {method}
+              </span>
+            ))}
+          </div>
+          <DialCode />
+        </PageContainer>
+      </section>
+
+      {/* FAQ preview */}
+      <section className="py-12 md:py-20">
+        <PageContainer className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-start">
           <SectionHeader
             align="left"
             eyebrow="FAQ"
             heading="Questions, answered"
             support="Everything you need to know about nominating and voting."
           />
-          <Accordion items={buildFaqItems(status?.vote_fee_display ?? 'the live fee shown on the Vote page')} />
-        </div>
-      </Reveal>
+          <Accordion type="single" collapsible>
+            {buildFaqItems(status?.vote_fee_display ?? 'the live fee shown on the Vote page')
+              .slice(0, 4)
+              .map((item) => (
+                <AccordionItem key={item.question} value={item.question}>
+                  <AccordionTrigger>{item.question}</AccordionTrigger>
+                  <AccordionContent>{item.answer}</AccordionContent>
+                </AccordionItem>
+              ))}
+          </Accordion>
+        </PageContainer>
+      </section>
 
-      <section className={styles.closingBand}>
-        <div className={styles.container}>
-          <h2 className={styles.closingHeading}>
+      {/* Closing band */}
+      <section className="bg-primary py-12 text-center md:py-20">
+        <PageContainer className="flex flex-col items-center gap-6">
+          <h2 className="max-w-[720px] text-2xl font-semibold text-primary-foreground md:text-3xl">
             {!statusLoading && status?.state === 'open'
               ? `Voting is open now — cast your vote for ${status.vote_fee_display} per vote.`
               : nominationsClosed
@@ -216,54 +234,16 @@ export function HomePage() {
                 : 'Nominations are open now. Check the voting status above for when voting opens.'}
           </h2>
           {nominationsClosed ? (
-            <span className="nominations-closed-label">Nominations closed</span>
+            <span className="text-sm font-medium text-primary-foreground/80">Nominations closed</span>
           ) : (
-            <Button to="/nominate" variant="accent">
-              Nominate someone
+            <Button asChild variant="highlight">
+              <Link to="/nominate">Nominate someone</Link>
             </Button>
           )}
-        </div>
+        </PageContainer>
       </section>
 
-      <footer className={styles.footer}>
-        <div className={`${styles.container} ${styles.footerGrid}`}>
-          <div className={styles.footerColumn}>
-            <p className={styles.footerBrand}>{EVENT_NAME}</p>
-            <p className={styles.footerText}>{EVENT_TAGLINE}</p>
-          </div>
-          <div className={styles.footerColumn}>
-            <h3 className={styles.footerHeading}>Explore</h3>
-            {!nominationsClosed && (
-              <Link to="/nominate" className={styles.footerLink}>
-                Nominate
-              </Link>
-            )}
-            <Link to="/nominees" className={styles.footerLink}>
-              Nominees
-            </Link>
-            <Link to="/rankings" className={styles.footerLink}>
-              Rankings
-            </Link>
-          </div>
-          <div className={styles.footerColumn}>
-            <h3 className={styles.footerHeading}>Help</h3>
-            <p className={styles.footerText}>Need help? Ask any committee member at your parish.</p>
-          </div>
-          <div className={styles.footerColumn}>
-            <h3 className={styles.footerHeading}>Pay with</h3>
-            <div className={styles.footerPayments}>
-              {PAYMENT_METHODS.map((method) => (
-                <span className={styles.paymentPill} key={method}>
-                  {method}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-        <p className={styles.copyright}>
-          &copy; {new Date().getFullYear()} {EVENT_NAME}
-        </p>
-      </footer>
-    </div>
+      {/* Statistics and testimonials could go here once there's real data to show. */}
+    </>
   )
 }
