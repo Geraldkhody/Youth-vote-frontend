@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { PageContainer } from '@/components/app/PageContainer/PageContainer'
+import { FormField } from '@/components/app/FormField/FormField'
+import { GmtTime } from '@/components/app/GmtTime/GmtTime'
 import { useCategories } from '../../hooks/useCategories'
 import { useNominationStatus } from '../../hooks/useNominationStatus'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import { createNomination, ApiError } from '../../api/client'
 import { validateNominationForm, type NominationFormValues, type NominationFormErrors } from '../../utils/validation'
-import { formatGmt } from '../../utils/formatDateTime'
-import { PublicHeader } from '../../components/PublicHeader/PublicHeader'
-import { Card } from '../../components/ui/Card/Card'
-import { Button } from '../../components/ui/Button/Button'
-import styles from './NominatePage.module.css'
 
 const EMPTY_VALUES: NominationFormValues = {
   category_id: '',
@@ -21,7 +24,14 @@ const EMPTY_VALUES: NominationFormValues = {
 
 const DEFAULT_CLOSED_MESSAGE = 'Nominations are closed. Thank you to everyone who took part.'
 
+const WHAT_HAPPENS_NEXT = [
+  'The committee reviews every nomination before it is published.',
+  'Approved nominees get a unique code people can vote with.',
+  'You do not need to do anything else -- there is no confirmation call or email.',
+]
+
 export function NominatePage() {
+  usePageTitle('Nominate')
   const { categories, loading: categoriesLoading } = useCategories()
   const { status: nominationStatus, loading: statusLoading } = useNominationStatus()
   const [values, setValues] = useState<NominationFormValues>(EMPTY_VALUES)
@@ -75,119 +85,114 @@ export function NominatePage() {
 
   if (statusLoading) {
     return (
-      <div className={styles.page}>
-        <PublicHeader />
-        <div className={styles.container}>
-          <p className="page-message">Checking nomination status…</p>
-        </div>
-      </div>
+      <PageContainer variant="narrow" className="py-12 md:py-20">
+        <p className="text-muted-foreground">Checking nomination status…</p>
+      </PageContainer>
     )
   }
 
   if (isClosed) {
     return (
-      <div className={styles.page}>
-        <PublicHeader />
-        <div className={styles.container}>
-          <Card className={styles.card}>
-            <h1 className={styles.heading}>Nominations are closed</h1>
-            <p>{closedMessage ?? DEFAULT_CLOSED_MESSAGE}</p>
-            <Link to="/">Back to home</Link>
-          </Card>
-        </div>
-      </div>
+      <PageContainer variant="narrow" className="py-12 md:py-20">
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <h1 className="text-3xl font-semibold text-foreground">Nominations are closed</h1>
+            <p className="text-muted-foreground">{closedMessage ?? DEFAULT_CLOSED_MESSAGE}</p>
+            <Link to="/" className="font-medium text-primary hover:underline">
+              Back to home
+            </Link>
+          </CardContent>
+        </Card>
+      </PageContainer>
     )
   }
 
   return (
-    <div className={styles.page}>
-      <PublicHeader />
-      <div className={styles.container}>
-        <Card className={styles.card}>
-          <h1 className={styles.heading}>Nominate someone</h1>
-          <p className={styles.intro}>Fill in the details below. We&apos;ll review every nomination before it&apos;s published.</p>
-          {nominationStatus?.state === 'closing_scheduled' && nominationStatus.nominations_closes_at && (
-            <p className="page-note">Nominations close on {formatGmt(nominationStatus.nominations_closes_at)}.</p>
-          )}
+    <PageContainer className="py-12 md:py-20">
+      <div className="grid gap-8 md:grid-cols-[1fr_320px]">
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <h1 className="text-3xl font-semibold text-foreground">Nominate someone</h1>
+            <p className="text-muted-foreground">
+              Fill in the details below. We&apos;ll review every nomination before it&apos;s published.
+            </p>
+            {nominationStatus?.state === 'closing_scheduled' && nominationStatus.nominations_closes_at && (
+              <p className="text-sm text-muted-foreground">
+                Nominations close on <GmtTime iso={nominationStatus.nominations_closes_at} />.
+              </p>
+            )}
 
-          {success && (
-            <p className="success-message">Thank you. Your nomination has been received and is pending review.</p>
-          )}
-          {serverError && <p className="error-message">{serverError}</p>}
+            {success && (
+              <p role="status" className="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+                Thank you. Your nomination has been received and is pending review.
+              </p>
+            )}
+            {serverError && (
+              <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {serverError}
+              </p>
+            )}
 
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="field">
-              <label htmlFor="category_id">Category</label>
-              <select
-                id="category_id"
-                value={values.category_id}
-                disabled={categoriesLoading}
-                onChange={(e) => updateField('category_id', e.target.value)}
-              >
-                <option value="" disabled>
-                  Choose a category
-                </option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              <FormField id="category_id" label="Category" error={errors.category_id}>
+                <NativeSelect
+                  value={values.category_id}
+                  disabled={categoriesLoading}
+                  onChange={(e) => updateField('category_id', e.target.value)}
+                >
+                  <option value="" disabled>
+                    Choose a category
                   </option>
-                ))}
-              </select>
-              {errors.category_id && <p className="field-error">{errors.category_id}</p>}
-            </div>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </FormField>
 
-            <div className="field">
-              <label htmlFor="nominee_name">Nominee name</label>
-              <input
-                id="nominee_name"
-                type="text"
-                value={values.nominee_name}
-                onChange={(e) => updateField('nominee_name', e.target.value)}
-              />
-              {errors.nominee_name && <p className="field-error">{errors.nominee_name}</p>}
-            </div>
+              <FormField id="nominee_name" label="Nominee name" error={errors.nominee_name}>
+                <Input value={values.nominee_name} onChange={(e) => updateField('nominee_name', e.target.value)} />
+              </FormField>
 
-            <div className="field">
-              <label htmlFor="nominee_phone">Nominee phone number</label>
-              <input
-                id="nominee_phone"
-                type="tel"
-                placeholder="0244123456"
-                value={values.nominee_phone}
-                onChange={(e) => updateField('nominee_phone', e.target.value)}
-              />
-              {errors.nominee_phone && <p className="field-error">{errors.nominee_phone}</p>}
-            </div>
+              <FormField id="nominee_phone" label="Nominee phone number" error={errors.nominee_phone}>
+                <Input
+                  type="tel"
+                  placeholder="0244123456"
+                  value={values.nominee_phone}
+                  onChange={(e) => updateField('nominee_phone', e.target.value)}
+                />
+              </FormField>
 
-            <div className="field">
-              <label htmlFor="nominator_name">Your name</label>
-              <input
-                id="nominator_name"
-                type="text"
-                value={values.nominator_name}
-                onChange={(e) => updateField('nominator_name', e.target.value)}
-              />
-              {errors.nominator_name && <p className="field-error">{errors.nominator_name}</p>}
-            </div>
+              <FormField id="nominator_name" label="Your name" error={errors.nominator_name}>
+                <Input value={values.nominator_name} onChange={(e) => updateField('nominator_name', e.target.value)} />
+              </FormField>
 
-            <div className="field">
-              <label htmlFor="nominator_phone">Your phone number</label>
-              <input
-                id="nominator_phone"
-                type="tel"
-                placeholder="0244123456"
-                value={values.nominator_phone}
-                onChange={(e) => updateField('nominator_phone', e.target.value)}
-              />
-              {errors.nominator_phone && <p className="field-error">{errors.nominator_phone}</p>}
-            </div>
+              <FormField id="nominator_phone" label="Your phone number" error={errors.nominator_phone}>
+                <Input
+                  type="tel"
+                  placeholder="0244123456"
+                  value={values.nominator_phone}
+                  onChange={(e) => updateField('nominator_phone', e.target.value)}
+                />
+              </FormField>
 
-            <Button type="submit" className={styles.submitButton} disabled={submitting}>
-              {submitting ? 'Submitting…' : 'Submit nomination'}
-            </Button>
-          </form>
+              <Button type="submit" disabled={submitting}>
+                {submitting ? 'Submitting…' : 'Submit nomination'}
+              </Button>
+            </form>
+          </CardContent>
         </Card>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-6">
+          <h2 className="text-base font-semibold text-foreground">What happens next</h2>
+          <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+            {WHAT_HAPPENS_NEXT.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
       </div>
-    </div>
+    </PageContainer>
   )
 }
