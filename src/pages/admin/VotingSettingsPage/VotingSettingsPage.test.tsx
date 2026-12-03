@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { VotingSettingsPage } from './VotingSettingsPage'
-import { ToastProvider } from '../../../components/admin/Toast/Toast'
+import { Toaster } from '@/components/ui/sonner'
 import * as client from '../../../api/client'
 import { ApiError } from '../../../api/client'
 
@@ -76,20 +76,18 @@ beforeEach(() => {
 function renderPage() {
   return render(
     <MemoryRouter>
-      <ToastProvider>
-        <VotingSettingsPage />
-      </ToastProvider>
+      <VotingSettingsPage />
+      <Toaster />
     </MemoryRouter>,
   )
 }
 
-// ConfirmDialog renders every dialog's <dialog> element unconditionally (its
-// `open` prop only calls showModal()/close()), so every dialog's message
-// text is always in the DOM -- only the one with the `open` attribute is the
-// dialog actually showing. Scoping to it avoids clashing with another
-// dialog's similarly-worded message.
+// The app's ConfirmDialog is a Radix AlertDialog: only the one that's open
+// is ever mounted in the DOM, so there's at most one role="alertdialog" at
+// a time. Scoping to it still avoids clashing with the page's own similarly
+// -worded static text.
 function openDialog(): HTMLElement {
-  return document.querySelector('dialog[open]') as HTMLElement
+  return screen.getByRole('alertdialog')
 }
 
 describe('VotingSettingsPage', () => {
@@ -435,7 +433,10 @@ describe('VotingSettingsPage', () => {
     await user.click(screen.getByLabelText(/show standing bars/i))
     await user.click(screen.getByRole('button', { name: /show standing bars/i }))
 
-    expect(screen.getByLabelText(/show standing bars/i)).toBeDisabled()
+    // The confirm dialog is a true modal (Radix hides the rest of the page
+    // from the accessibility tree while it's open), so the switch behind it
+    // is found by id, not by an accessible query, while the dialog is open.
+    expect(document.getElementById('rankings-show-levels')).toBeDisabled()
     resolveUpdate({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
   })
 })

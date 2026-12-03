@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   getVotingSettings,
@@ -16,35 +15,39 @@ import {
   type RankingSettings,
 } from '../../../api/client'
 import { useVotingStatus } from '../../../hooks/useVotingStatus'
-import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
-import { InlineError } from '../../../components/admin/InlineError/InlineError'
-import { FormField } from '../../../components/admin/FormField/FormField'
-import { ConfirmDialog } from '../../../components/admin/ConfirmDialog/ConfirmDialog'
-import { useToast } from '../../../components/admin/Toast/Toast'
-import { Button } from '../../../components/ui/Button/Button'
+import { usePageTitle } from '../../../hooks/usePageTitle'
+import { notify } from '@/components/app/notify/notify'
+import { PageHeader } from '@/components/app/PageHeader/PageHeader'
+import { FormField } from '@/components/app/FormField/FormField'
+import { ConfirmDialog } from '@/components/app/ConfirmDialog/ConfirmDialog'
+import { GmtTime } from '@/components/app/GmtTime/GmtTime'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge, type badgeVariants } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { formatGmt, isoToDatetimeLocal, datetimeLocalToIso } from '../../../utils/formatDateTime'
-import styles from './VotingSettingsPage.module.css'
+import type { VariantProps } from 'class-variance-authority'
 
-const VOTING_STATE_LABELS: Record<string, string> = {
-  not_scheduled: 'Not scheduled',
-  upcoming: 'Upcoming',
-  open: 'Open',
-  paused: 'Paused',
-  closed: 'Closed',
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>
+
+const VOTING_STATE_LABELS: Record<string, { label: string; variant: BadgeVariant }> = {
+  not_scheduled: { label: 'Not scheduled', variant: 'secondary' },
+  upcoming: { label: 'Upcoming', variant: 'info' },
+  open: { label: 'Open', variant: 'success' },
+  paused: { label: 'Paused', variant: 'warning' },
+  closed: { label: 'Closed', variant: 'secondary' },
 }
 
-function VotingStateBadge({ state }: { state: string }) {
-  return <span className={`status-badge status-badge--${state}`}>{VOTING_STATE_LABELS[state] ?? state}</span>
+const NOMINATION_STATE_LABELS: Record<string, { label: string; variant: BadgeVariant }> = {
+  open: { label: 'Open', variant: 'success' },
+  closing_scheduled: { label: 'Closing soon', variant: 'warning' },
+  closed: { label: 'Closed', variant: 'secondary' },
 }
 
-const NOMINATION_STATE_LABELS: Record<string, string> = {
-  open: 'Open',
-  closing_scheduled: 'Closing soon',
-  closed: 'Closed',
-}
-
-function NominationStateBadge({ state }: { state: string }) {
-  return <span className={`status-badge status-badge--${state}`}>{NOMINATION_STATE_LABELS[state] ?? state}</span>
+function StateBadge({ state, map }: { state: string; map: Record<string, { label: string; variant: BadgeVariant }> }) {
+  const entry = map[state]
+  return <Badge variant={entry?.variant ?? 'outline'}>{entry?.label ?? state}</Badge>
 }
 
 function validateFee(value: string): string | null {
@@ -62,9 +65,18 @@ function validateWindow(opensLocal: string, closesLocal: string): string | null 
   return null
 }
 
+function StatRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-1.5 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium text-foreground">{children}</span>
+    </div>
+  )
+}
+
 export function VotingSettingsPage() {
+  usePageTitle('Voting settings | Admin')
   const navigate = useNavigate()
-  const { showToast } = useToast()
   const { status, loading: statusLoading, error: statusError } = useVotingStatus()
 
   const [settings, setSettings] = useState<VotingSettings | null>(null)
@@ -79,8 +91,6 @@ export function VotingSettingsPage() {
   const [showSaveDialog, setShowSaveDialog] = useState(false)
   const [showPauseDialog, setShowPauseDialog] = useState(false)
   const [showResumeDialog, setShowResumeDialog] = useState(false)
-  const [busy, setBusy] = useState(false)
-
   const [nominationSettings, setNominationSettings] = useState<NominationSettings | null>(null)
   const [nominationSettingsLoading, setNominationSettingsLoading] = useState(true)
   const [nominationSettingsError, setNominationSettingsError] = useState<string | null>(null)
@@ -110,41 +120,25 @@ export function VotingSettingsPage() {
   useEffect(reloadNominationSettings, [])
 
   async function handleCloseNominationsNow() {
-    setNominationsBusy(true)
-    try {
-      await updateNominationSettings({ nominations_closed: true })
-      setShowCloseNominationsDialog(false)
-      showToast('Nominations closed.')
-      reloadNominationSettings()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to close nominations.', 'error')
-    } finally {
-      setNominationsBusy(false)
-    }
+    await updateNominationSettings({ nominations_closed: true })
+    notify.success('Nominations closed.')
+    reloadNominationSettings()
   }
 
   async function handleReopenNominations() {
-    setNominationsBusy(true)
-    try {
-      await updateNominationSettings({ nominations_closed: false })
-      setShowReopenNominationsDialog(false)
-      showToast('Nominations reopened.')
-      reloadNominationSettings()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to reopen nominations.', 'error')
-    } finally {
-      setNominationsBusy(false)
-    }
+    await updateNominationSettings({ nominations_closed: false })
+    notify.success('Nominations reopened.')
+    reloadNominationSettings()
   }
 
   async function handleSaveNominationClosingTime() {
     setNominationsBusy(true)
     try {
       await updateNominationSettings({ nominations_closes_at: datetimeLocalToIso(nominationClosesLocal) })
-      showToast('Nomination closing time saved.')
+      notify.success('Nomination closing time saved.')
       reloadNominationSettings()
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to save the closing time.', 'error')
+      notify.error(err instanceof ApiError ? err.message : 'Failed to save the closing time.')
     } finally {
       setNominationsBusy(false)
     }
@@ -155,10 +149,10 @@ export function VotingSettingsPage() {
     try {
       await updateNominationSettings({ nominations_closes_at: null })
       setNominationClosesLocal('')
-      showToast('Nomination closing time cleared.')
+      notify.success('Nomination closing time cleared.')
       reloadNominationSettings()
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to clear the closing time.', 'error')
+      notify.error(err instanceof ApiError ? err.message : 'Failed to clear the closing time.')
     } finally {
       setNominationsBusy(false)
     }
@@ -192,12 +186,8 @@ export function VotingSettingsPage() {
     setRankingsBusy(true)
     try {
       await updateRankingSettings({ rankings_visible: visible })
-      setShowHideRankingsDialog(false)
-      setShowShowRankingsDialog(false)
-      showToast(visible ? 'Rankings are now visible to the public.' : 'Rankings are now hidden from the public.')
+      notify.success(visible ? 'Rankings are now visible to the public.' : 'Rankings are now hidden from the public.')
       reloadRankingSettings()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to update ranking settings.', 'error')
     } finally {
       setRankingsBusy(false)
     }
@@ -210,12 +200,10 @@ export function VotingSettingsPage() {
     setRankingsBusy(true)
     try {
       await updateRankingSettings({ rankings_show_counts: showCounts })
-      setShowEnableCountsDialog(false)
-      setShowDisableCountsDialog(false)
-      showToast(showCounts ? 'Vote counts are now shown on the public rankings.' : 'Vote counts are now hidden from the public rankings.')
+      notify.success(
+        showCounts ? 'Vote counts are now shown on the public rankings.' : 'Vote counts are now hidden from the public rankings.',
+      )
       reloadRankingSettings()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to update ranking settings.', 'error')
     } finally {
       setRankingsBusy(false)
     }
@@ -228,12 +216,10 @@ export function VotingSettingsPage() {
     setRankingsBusy(true)
     try {
       await updateRankingSettings({ rankings_show_levels: showLevels })
-      setShowEnableLevelsDialog(false)
-      setShowDisableLevelsDialog(false)
-      showToast(showLevels ? 'Standing bars are now shown on the public rankings.' : 'Standing bars are now hidden from the public rankings.')
+      notify.success(
+        showLevels ? 'Standing bars are now shown on the public rankings.' : 'Standing bars are now hidden from the public rankings.',
+      )
       reloadRankingSettings()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to update ranking settings.', 'error')
     } finally {
       setRankingsBusy(false)
     }
@@ -275,49 +261,25 @@ export function VotingSettingsPage() {
   const closesChanged = settings ? closesLocal !== isoToDatetimeLocal(settings.voting_closes_at) : false
 
   async function handleConfirmSave() {
-    setBusy(true)
-    try {
-      await updateVotingSettings({
-        vote_fee_cedis: feeCedis.trim(),
-        voting_opens_at: datetimeLocalToIso(opensLocal),
-        voting_closes_at: datetimeLocalToIso(closesLocal),
-      })
-      setShowSaveDialog(false)
-      showToast('Voting settings saved.')
-      reload()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to save voting settings.', 'error')
-    } finally {
-      setBusy(false)
-    }
+    await updateVotingSettings({
+      vote_fee_cedis: feeCedis.trim(),
+      voting_opens_at: datetimeLocalToIso(opensLocal),
+      voting_closes_at: datetimeLocalToIso(closesLocal),
+    })
+    notify.success('Voting settings saved.')
+    reload()
   }
 
   async function handlePause() {
-    setBusy(true)
-    try {
-      await pauseVoting()
-      setShowPauseDialog(false)
-      showToast('Voting paused.')
-      reload()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to pause voting.', 'error')
-    } finally {
-      setBusy(false)
-    }
+    await pauseVoting()
+    notify.success('Voting paused.')
+    reload()
   }
 
   async function handleResume() {
-    setBusy(true)
-    try {
-      await resumeVoting()
-      setShowResumeDialog(false)
-      showToast('Voting resumed.')
-      reload()
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Failed to resume voting.', 'error')
-    } finally {
-      setBusy(false)
-    }
+    await resumeVoting()
+    notify.success('Voting resumed.')
+    reload()
   }
 
   const changeSummary: string[] = []
@@ -327,346 +289,349 @@ export function VotingSettingsPage() {
 
   const showFeeWhileOpenWarning = Boolean(status?.is_open) && feeChanged
 
+  const saveDescription =
+    (changeSummary.length > 0 ? `This will change: ${changeSummary.join('; ')}` : 'No fields changed.') +
+    (showFeeWhileOpenWarning ? ' The new fee applies to new votes only; votes already started keep their fee.' : '')
+
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <PageHeader title="Voting settings" description="Control the vote fee, the voting window, and pause/resume voting." />
 
-      {settingsError && <InlineError message={settingsError} />}
-      {statusError && <InlineError message={statusError} />}
+      {settingsError && (
+        <p role="alert" className="text-sm text-destructive">
+          {settingsError}
+        </p>
+      )}
+      {statusError && (
+        <p role="alert" className="text-sm text-destructive">
+          {statusError}
+        </p>
+      )}
 
       {!settingsLoading && settings && (
         <>
-          <div className="card">
-            <div className={styles.statusCard}>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>State</span>
-                <span className={styles.statusValue}>
-                  {statusLoading || !status ? 'Checking…' : <VotingStateBadge state={status.state} />}
-                </span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Fee</span>
-                <span className={styles.statusValue}>GH₵{(settings.vote_fee_pesewas / 100).toFixed(2)}</span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Opens</span>
-                <span className={styles.statusValue}>{formatGmt(settings.voting_opens_at)}</span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Closes</span>
-                <span className={styles.statusValue}>{formatGmt(settings.voting_closes_at)}</span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Last updated</span>
-                <span className={styles.statusValue}>{formatGmt(settings.updated_at)}</span>
-              </div>
-            </div>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Voting</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col divide-y divide-border">
+              <StatRow label="State">
+                {statusLoading || !status ? 'Checking…' : <StateBadge state={status.state} map={VOTING_STATE_LABELS} />}
+              </StatRow>
+              <StatRow label="Fee">GH₵{(settings.vote_fee_pesewas / 100).toFixed(2)}</StatRow>
+              <StatRow label="Opens">
+                <GmtTime iso={settings.voting_opens_at} />
+              </StatRow>
+              <StatRow label="Closes">
+                <GmtTime iso={settings.voting_closes_at} />
+              </StatRow>
+              <StatRow label="Last updated">
+                <GmtTime iso={settings.updated_at} />
+              </StatRow>
+            </CardContent>
+          </Card>
 
-          <div className={`card ${styles.formCard}`}>
-            <h2>Edit settings</h2>
-            <form onSubmit={handleSubmit} noValidate>
-              <FormField id="vote_fee_cedis" label="Vote fee (GH₵)" hint="A positive amount, at most 2 decimal places." error={fieldErrors.fee}>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={feeCedis}
-                  onChange={(e) => setFeeCedis(e.target.value)}
-                />
-              </FormField>
+          <Card>
+            <CardHeader>
+              <CardTitle>Edit voting settings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+                <FormField
+                  id="vote_fee_cedis"
+                  label="Vote fee (GH₵)"
+                  hint="A positive amount, at most 2 decimal places."
+                  error={fieldErrors.fee}
+                >
+                  <Input type="text" inputMode="decimal" value={feeCedis} onChange={(e) => setFeeCedis(e.target.value)} />
+                </FormField>
 
-              <FormField id="voting_opens_at" label="Opens at (GMT)" error={fieldErrors.window}>
-                <input
-                  type="datetime-local"
-                  value={opensLocal}
-                  onChange={(e) => setOpensLocal(e.target.value)}
-                />
-              </FormField>
+                <FormField id="voting_opens_at" label="Opens at (GMT)" error={fieldErrors.window}>
+                  <Input type="datetime-local" value={opensLocal} onChange={(e) => setOpensLocal(e.target.value)} />
+                </FormField>
 
-              <FormField id="voting_closes_at" label="Closes at (GMT)">
-                <input
-                  type="datetime-local"
-                  value={closesLocal}
-                  onChange={(e) => setClosesLocal(e.target.value)}
-                />
-              </FormField>
+                <FormField id="voting_closes_at" label="Closes at (GMT)">
+                  <Input type="datetime-local" value={closesLocal} onChange={(e) => setClosesLocal(e.target.value)} />
+                </FormField>
 
-              <Button type="submit" disabled={busy}>
-                Save changes
-              </Button>
-            </form>
-          </div>
+                <Button type="submit" className="self-start">
+                  Save changes
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
-          <div className={`card ${styles.pauseCard}`}>
-            <h2>Pause / resume</h2>
-            <p>
-              {status?.state === 'paused'
-                ? 'Voting is currently paused. Resuming lets voters vote again (subject to the window above).'
-                : 'Pausing stops voting immediately for everyone, regardless of the window above.'}
-            </p>
-            <div className={styles.formActions}>
+          <Card>
+            <CardHeader>
+              <CardTitle>Pause / resume</CardTitle>
+              <CardDescription>
+                {status?.state === 'paused'
+                  ? 'Voting is currently paused. Resuming lets voters vote again (subject to the window above).'
+                  : 'Pausing stops voting immediately for everyone, regardless of the window above.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
               <Button
-                variant="danger"
+                variant="destructive"
                 onClick={() => setShowPauseDialog(true)}
-                disabled={busy || status?.state === 'paused'}
+                disabled={status?.state === 'paused'}
               >
                 Pause voting
               </Button>
               <Button
                 variant="secondary"
                 onClick={() => setShowResumeDialog(true)}
-                disabled={busy || status?.state !== 'paused'}
+                disabled={status?.state !== 'paused'}
               >
                 Resume voting
               </Button>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </>
       )}
 
-      {nominationSettingsError && <InlineError message={nominationSettingsError} />}
-
-      {!nominationSettingsLoading && nominationSettings && (
-        <div className={`card ${styles.pauseCard}`}>
-          <h2>Nominations</h2>
-          <div className={styles.statusCard}>
-            <div className={styles.statusItem}>
-              <span className={styles.statusLabel}>State</span>
-              <span className={styles.statusValue}>
-                <NominationStateBadge state={nominationSettings.state} />
-              </span>
-            </div>
-            <div className={styles.statusItem}>
-              <span className={styles.statusLabel}>Closes</span>
-              <span className={styles.statusValue}>{formatGmt(nominationSettings.nominations_closes_at)}</span>
-            </div>
-            <div className={styles.statusItem}>
-              <span className={styles.statusLabel}>Pending nominations</span>
-              <span className={styles.statusValue}>
-                {nominationSettings.pending_nominations_count}{' '}
-                <Link to="/admin/nominations">Review</Link>
-              </span>
-            </div>
-          </div>
-
-          <FormField id="nominations_closes_at" label="Closing time (GMT)" hint="Optional. Leave blank for no scheduled close.">
-            <input
-              type="datetime-local"
-              value={nominationClosesLocal}
-              onChange={(e) => setNominationClosesLocal(e.target.value)}
-            />
-          </FormField>
-          <div className={styles.formActions}>
-            <Button onClick={handleSaveNominationClosingTime} disabled={nominationsBusy}>
-              Save closing time
-            </Button>
-            <Button variant="secondary" onClick={handleClearNominationClosingTime} disabled={nominationsBusy || !nominationSettings.nominations_closes_at}>
-              Clear
-            </Button>
-          </div>
-
-          <div className={styles.formActions}>
-            <Button
-              variant="danger"
-              onClick={() => setShowCloseNominationsDialog(true)}
-              disabled={nominationsBusy || nominationSettings.nominations_closed}
-            >
-              Close nominations now
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setShowReopenNominationsDialog(true)}
-              disabled={nominationsBusy || !nominationSettings.nominations_closed}
-            >
-              Reopen nominations
-            </Button>
-          </div>
-        </div>
+      {nominationSettingsError && (
+        <p role="alert" className="text-sm text-destructive">
+          {nominationSettingsError}
+        </p>
       )}
 
-      {rankingSettingsError && <InlineError message={rankingSettingsError} />}
+      {!nominationSettingsLoading && nominationSettings && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Nominations</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col divide-y divide-border">
+              <StatRow label="State">
+                <StateBadge state={nominationSettings.state} map={NOMINATION_STATE_LABELS} />
+              </StatRow>
+              <StatRow label="Closes">
+                <GmtTime iso={nominationSettings.nominations_closes_at} />
+              </StatRow>
+              <StatRow label="Pending nominations">
+                {nominationSettings.pending_nominations_count}{' '}
+                <Link to="/admin/nominations" className="font-medium text-primary hover:underline">
+                  Review
+                </Link>
+              </StatRow>
+            </div>
+
+            <FormField id="nominations_closes_at" label="Closing time (GMT)" hint="Optional. Leave blank for no scheduled close.">
+              <Input
+                type="datetime-local"
+                value={nominationClosesLocal}
+                onChange={(e) => setNominationClosesLocal(e.target.value)}
+              />
+            </FormField>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={handleSaveNominationClosingTime} disabled={nominationsBusy}>
+                Save closing time
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={handleClearNominationClosingTime}
+                disabled={nominationsBusy || !nominationSettings.nominations_closes_at}
+              >
+                Clear
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="destructive"
+                onClick={() => setShowCloseNominationsDialog(true)}
+                disabled={nominationsBusy || nominationSettings.nominations_closed}
+              >
+                Close nominations now
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setShowReopenNominationsDialog(true)}
+                disabled={nominationsBusy || !nominationSettings.nominations_closed}
+              >
+                Reopen nominations
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {rankingSettingsError && (
+        <p role="alert" className="text-sm text-destructive">
+          {rankingSettingsError}
+        </p>
+      )}
 
       {!rankingSettingsLoading && rankingSettings && (
-        <div className={`card ${styles.pauseCard}`}>
-          <h2>Live rankings</h2>
-          <div className={styles.rankingsSwitchRow}>
-            <label className={styles.rankingsSwitchLabel}>
-              <input
-                type="checkbox"
-                checked={rankingSettings.rankings_visible}
-                disabled={rankingsBusy}
-                onChange={(e) =>
-                  e.target.checked ? setShowShowRankingsDialog(true) : setShowHideRankingsDialog(true)
-                }
-              />
-              Show live rankings to the public
-            </label>
-            <span className={styles.rankingsSwitchState}>{rankingSettings.rankings_visible ? 'On' : 'Off'}</span>
-          </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Public rankings</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="rankings-visible" className="text-sm font-medium text-foreground">
+                Show live rankings to the public
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">{rankingSettings.rankings_visible ? 'On' : 'Off'}</span>
+                <Switch
+                  id="rankings-visible"
+                  checked={rankingSettings.rankings_visible}
+                  disabled={rankingsBusy}
+                  onCheckedChange={(checked) => (checked ? setShowShowRankingsDialog(true) : setShowHideRankingsDialog(true))}
+                />
+              </div>
+            </div>
 
-          <div className={styles.rankingsSwitchRow}>
-            <label className={styles.rankingsSwitchLabel}>
-              <input
-                type="checkbox"
-                checked={rankingSettings.rankings_show_counts}
-                disabled={rankingsBusy}
-                onChange={(e) =>
-                  e.target.checked ? setShowEnableCountsDialog(true) : setShowDisableCountsDialog(true)
-                }
-              />
-              Show vote counts on public rankings
-            </label>
-            <span className={styles.rankingsSwitchState}>{rankingSettings.rankings_show_counts ? 'On' : 'Off'}</span>
-          </div>
-          {!rankingSettings.rankings_visible && (
-            <p className={styles.rankingsHint}>Counts have no effect while rankings are hidden.</p>
-          )}
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="rankings-show-counts" className="text-sm font-medium text-foreground">
+                Show vote counts on public rankings
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">{rankingSettings.rankings_show_counts ? 'On' : 'Off'}</span>
+                <Switch
+                  id="rankings-show-counts"
+                  checked={rankingSettings.rankings_show_counts}
+                  disabled={rankingsBusy}
+                  onCheckedChange={(checked) => (checked ? setShowEnableCountsDialog(true) : setShowDisableCountsDialog(true))}
+                />
+              </div>
+            </div>
+            {!rankingSettings.rankings_visible && (
+              <p className="text-sm text-muted-foreground">Counts have no effect while rankings are hidden.</p>
+            )}
 
-          <div className={styles.rankingsSwitchRow}>
-            <label className={styles.rankingsSwitchLabel}>
-              <input
-                type="checkbox"
-                checked={rankingSettings.rankings_show_levels}
-                disabled={rankingsBusy}
-                onChange={(e) =>
-                  e.target.checked ? setShowEnableLevelsDialog(true) : setShowDisableLevelsDialog(true)
-                }
-              />
-              Show standing bars (no vote counts)
-            </label>
-            <span className={styles.rankingsSwitchState}>{rankingSettings.rankings_show_levels ? 'On' : 'Off'}</span>
-          </div>
-          <p className={styles.rankingsHelperText}>
-            Nominees see how close they are to the leader, but no vote numbers. Bars move in steps and appear once a
-            category leader has enough votes.
-          </p>
-          {rankingSettings.rankings_show_counts && (
-            <p className={styles.rankingsHint}>While vote counts are on, exact bars are shown instead.</p>
-          )}
-          {!rankingSettings.rankings_visible && (
-            <p className={styles.rankingsHint}>Standing bars have no effect while rankings are hidden.</p>
-          )}
-        </div>
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="rankings-show-levels" className="text-sm font-medium text-foreground">
+                Show standing bars (no vote counts)
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">{rankingSettings.rankings_show_levels ? 'On' : 'Off'}</span>
+                <Switch
+                  id="rankings-show-levels"
+                  checked={rankingSettings.rankings_show_levels}
+                  disabled={rankingsBusy}
+                  onCheckedChange={(checked) => (checked ? setShowEnableLevelsDialog(true) : setShowDisableLevelsDialog(true))}
+                />
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Nominees see how close they are to the leader, but no vote numbers. Bars move in steps and appear once a
+              category leader has enough votes.
+            </p>
+            {rankingSettings.rankings_show_counts && (
+              <p className="text-sm text-muted-foreground">While vote counts are on, exact bars are shown instead.</p>
+            )}
+            {!rankingSettings.rankings_visible && (
+              <p className="text-sm text-muted-foreground">Standing bars have no effect while rankings are hidden.</p>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <ConfirmDialog
         open={showSaveDialog}
+        onOpenChange={setShowSaveDialog}
         title="Save voting settings"
-        message={
-          (changeSummary.length > 0 ? `This will change:\n${changeSummary.join('\n')}` : 'No fields changed.') +
-          (showFeeWhileOpenWarning
-            ? '\n\nThe new fee applies to new votes only; votes already started keep their fee.'
-            : '')
-        }
+        description={saveDescription}
         confirmLabel="Save"
-        busy={busy}
         onConfirm={handleConfirmSave}
-        onCancel={() => setShowSaveDialog(false)}
       />
 
       <ConfirmDialog
         open={showPauseDialog}
+        onOpenChange={setShowPauseDialog}
         title="Pause voting"
-        message="Voting will stop immediately for everyone."
+        description="Voting will stop immediately for everyone."
         confirmLabel="Pause voting"
-        danger
-        busy={busy}
+        variant="destructive"
         onConfirm={handlePause}
-        onCancel={() => setShowPauseDialog(false)}
       />
 
       <ConfirmDialog
         open={showResumeDialog}
+        onOpenChange={setShowResumeDialog}
         title="Resume voting"
-        message="Voting will become available again for everyone, subject to the voting window."
+        description="Voting will become available again for everyone, subject to the voting window."
         confirmLabel="Resume voting"
-        busy={busy}
         onConfirm={handleResume}
-        onCancel={() => setShowResumeDialog(false)}
       />
 
       <ConfirmDialog
         open={showCloseNominationsDialog}
+        onOpenChange={setShowCloseNominationsDialog}
         title="Close nominations"
-        message="Nobody will be able to submit new nominations. Pending nominations can still be reviewed."
+        description="Nobody will be able to submit new nominations. Pending nominations can still be reviewed."
         confirmLabel="Close nominations now"
-        danger
-        busy={nominationsBusy}
+        variant="destructive"
         onConfirm={handleCloseNominationsNow}
-        onCancel={() => setShowCloseNominationsDialog(false)}
       />
 
       <ConfirmDialog
         open={showReopenNominationsDialog}
+        onOpenChange={setShowReopenNominationsDialog}
         title="Reopen nominations"
-        message="New nominations will be accepted again."
+        description="New nominations will be accepted again."
         confirmLabel="Reopen nominations"
-        busy={nominationsBusy}
         onConfirm={handleReopenNominations}
-        onCancel={() => setShowReopenNominationsDialog(false)}
       />
 
       <ConfirmDialog
         open={showHideRankingsDialog}
+        onOpenChange={setShowHideRankingsDialog}
         title="Hide live rankings"
-        message="The public will no longer see the rankings. Votes are not affected."
+        description="The public will no longer see the rankings. Votes are not affected."
         confirmLabel="Hide rankings"
-        danger
-        busy={rankingsBusy}
+        variant="destructive"
         onConfirm={() => handleSetRankingsVisible(false)}
-        onCancel={() => setShowHideRankingsDialog(false)}
       />
 
       <ConfirmDialog
         open={showShowRankingsDialog}
+        onOpenChange={setShowShowRankingsDialog}
         title="Show live rankings"
-        message="The public will be able to see the live rankings."
+        description="The public will be able to see the live rankings."
         confirmLabel="Show rankings"
-        busy={rankingsBusy}
         onConfirm={() => handleSetRankingsVisible(true)}
-        onCancel={() => setShowShowRankingsDialog(false)}
       />
 
       <ConfirmDialog
         open={showEnableCountsDialog}
+        onOpenChange={setShowEnableCountsDialog}
         title="Show vote counts"
-        message="The public will see how many votes each nominee has. Counts update every few minutes."
+        description="The public will see how many votes each nominee has. Counts update every few minutes."
         confirmLabel="Show counts"
-        busy={rankingsBusy}
         onConfirm={() => handleSetShowCounts(true)}
-        onCancel={() => setShowEnableCountsDialog(false)}
       />
 
       <ConfirmDialog
         open={showDisableCountsDialog}
+        onOpenChange={setShowDisableCountsDialog}
         title="Hide vote counts"
-        message="Counts disappear from the public page within about a minute."
+        description="Counts disappear from the public page within about a minute."
         confirmLabel="Hide counts"
-        danger
-        busy={rankingsBusy}
+        variant="destructive"
         onConfirm={() => handleSetShowCounts(false)}
-        onCancel={() => setShowDisableCountsDialog(false)}
       />
 
       <ConfirmDialog
         open={showEnableLevelsDialog}
+        onOpenChange={setShowEnableLevelsDialog}
         title="Show standing bars"
-        message="The public will see how close each nominee is to the leader. This reveals relative positions, not vote numbers."
+        description="The public will see how close each nominee is to the leader. This reveals relative positions, not vote numbers."
         confirmLabel="Show standing bars"
-        busy={rankingsBusy}
         onConfirm={() => handleSetShowLevels(true)}
-        onCancel={() => setShowEnableLevelsDialog(false)}
       />
 
       <ConfirmDialog
         open={showDisableLevelsDialog}
+        onOpenChange={setShowDisableLevelsDialog}
         title="Hide standing bars"
-        message="Standing bars disappear from the public page within about a minute."
+        description="Standing bars disappear from the public page within about a minute."
         confirmLabel="Hide standing bars"
-        danger
-        busy={rankingsBusy}
+        variant="destructive"
         onConfirm={() => handleSetShowLevels(false)}
-        onCancel={() => setShowDisableLevelsDialog(false)}
       />
     </div>
   )

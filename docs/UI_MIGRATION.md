@@ -159,8 +159,39 @@ Tailwind's equivalent takes over for that element.
   instead of the `Input`) — the `relative`/`absolute` wrapper sits
   *around* `FormField`, not inside it.
 
+### Voting settings (done)
+
+- Rebuilt on `Card`/`FormField`/`Input`/`Switch`/the app `ConfirmDialog`/
+  `GmtTime`, grouped into three cards (Voting, Nominations, Public
+  rankings) per the design brief — same order the sections were already
+  in. The three ranking toggles moved from plain checkboxes to `Switch`,
+  each still paired with a visible "On"/"Off" text and its own
+  confirmation dialog.
+- `<Toaster />` is now mounted — inside `AdminShell`, not `App.tsx`, so it
+  (and `sonner`) still only loads for admin routes, not the public
+  bundle. `ToastProvider`/`useToast` stay for now: `CategoriesPage`,
+  `NominationsPage` and `NomineesPage` still use them.
+- The app `ConfirmDialog` manages its own pending/error state and shows
+  a thrown error verbatim, so every handler that used to wrap its API
+  call in `try/catch` + `showToast(err.message, 'error')` + `finally
+  setBusy(false)` now just does the call, calls `notify.success`, and
+  reloads — letting it throw. The page's own `busy` state (only ever
+  used to disable the Save/Pause/Resume *trigger* buttons, which are
+  unreachable while a modal `ConfirmDialog` is open anyway) was removed
+  as dead weight once nothing set it anymore.
+- `VotingSettingsPage.module.css` deleted.
+
 ### Edited tests
 
+- `VotingSettingsPage.test.tsx`: swapped the legacy `<dialog>`-based
+  `openDialog()` helper for `screen.getByRole('alertdialog')` (Radix's
+  `AlertDialogContent` renders only while open, unlike the old
+  always-rendered `<dialog>`). One switch-disabled assertion was changed
+  from `getByLabelText` to `document.getElementById` — while the
+  confirm dialog is a true modal, Radix marks the rest of the page
+  `aria-hidden`, so the switch behind it is reachable by id but not by
+  an accessible-role/label query; this is a DOM/accessibility-tree
+  change, not a behaviour change (the switch is still disabled).
 - None of the existing admin tests needed edits; `AdminLayout.test.tsx`'s
   two assertions (menu button `aria-expanded` toggling, Escape closing it)
   pass unchanged against the Sheet-based rebuild.
@@ -206,7 +237,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/pages/admin/NomineesPage/NomineesPage.module.css`
 - `src/pages/admin/TalliesPage/TalliesPage.module.css`
 - `src/pages/admin/TransactionsPage/TransactionsPage.module.css`
-- `src/pages/admin/VotingSettingsPage/VotingSettingsPage.module.css`
 
 Removed in Phase 2: `HeroIllustration.module.css`,
 `PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,
