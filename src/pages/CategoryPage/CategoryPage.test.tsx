@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { NomineesPage } from './NomineesPage'
+import { CategoryPage } from './CategoryPage'
 import * as client from '../../api/client'
 
 vi.mock('../../api/client', async () => {
@@ -27,18 +27,23 @@ beforeEach(() => {
   })
 })
 
-function renderPage() {
+function renderPage(id: string) {
   return render(
-    <MemoryRouter>
-      <NomineesPage />
+    <MemoryRouter initialEntries={[`/categories/${id}`]}>
+      <Routes>
+        <Route path="/categories/:id" element={<CategoryPage />} />
+      </Routes>
     </MemoryRouter>,
   )
 }
 
-describe('NomineesPage', () => {
+describe('CategoryPage', () => {
   it('shows the voting banner', async () => {
-    mockedGetCategories.mockResolvedValue([])
-    renderPage()
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Fashionable', code_letter: 'F', description: null, is_active: true, created_at: '' },
+    ])
+    mockedGetNominees.mockResolvedValue([])
+    renderPage('1')
     expect(await screen.findByRole('status')).toHaveTextContent(/voting is open/i)
   })
 
@@ -54,13 +59,34 @@ describe('NomineesPage', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
 
-    renderPage()
+    renderPage('1')
 
-    await user.click(await screen.findByRole('button', { name: /fashionable/i }))
-    const copyButton = await screen.findByRole('button', { name: /copy code f65/i })
+    await screen.findByText('Test Nominee')
+    const copyButton = screen.getByRole('button')
     await user.click(copyButton)
 
     expect(writeText).toHaveBeenCalledWith('F65')
-    expect(await screen.findByRole('button', { name: /^copied$/i })).toBeInTheDocument()
+    await waitFor(() => expect(copyButton).toHaveTextContent('Copied'))
+  })
+
+  it('shows an empty state with a link to /nominate when there are no nominees', async () => {
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Fashionable', code_letter: 'F', description: null, is_active: true, created_at: '' },
+    ])
+    mockedGetNominees.mockResolvedValue([])
+    renderPage('1')
+
+    expect(await screen.findByText(/no approved nominees yet/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /nominate someone/i })).toHaveAttribute('href', '/nominate')
+  })
+
+  it('shows a not-found message for an unknown category id', async () => {
+    mockedGetCategories.mockResolvedValue([
+      { id: 1, name: 'Fashionable', code_letter: 'F', description: null, is_active: true, created_at: '' },
+    ])
+    mockedGetNominees.mockResolvedValue([])
+    renderPage('999')
+
+    expect(await screen.findByText(/category not found/i)).toBeInTheDocument()
   })
 })

@@ -19,7 +19,8 @@ import { TalliesPage } from './pages/admin/TalliesPage/TalliesPage'
 // page's bundle stays light and the less-visited pages (rankings
 // especially) don't cost anything until someone actually visits them.
 const NominatePage = lazy(() => import('./pages/NominatePage/NominatePage').then((m) => ({ default: m.NominatePage })))
-const NomineesPage = lazy(() => import('./pages/NomineesPage/NomineesPage').then((m) => ({ default: m.NomineesPage })))
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
+const CategoryPage = lazy(() => import('./pages/CategoryPage/CategoryPage').then((m) => ({ default: m.CategoryPage })))
 const VotePage = lazy(() => import('./pages/VotePage/VotePage').then((m) => ({ default: m.VotePage })))
 const ResultsPage = lazy(() => import('./pages/ResultsPage/ResultsPage').then((m) => ({ default: m.ResultsPage })))
 const RankingsPage = lazy(() => import('./pages/RankingsPage/RankingsPage').then((m) => ({ default: m.RankingsPage })))
@@ -64,10 +65,18 @@ export function App() {
               }
             />
             <Route
-              path="/nominees"
+              path="/categories"
               element={
                 <Suspense fallback={null}>
-                  <NomineesPage />
+                  <CategoriesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/categories/:id"
+              element={
+                <Suspense fallback={null}>
+                  <CategoryPage />
                 </Suspense>
               }
             />
