@@ -209,8 +209,26 @@ Tailwind's equivalent takes over for that element.
   intact. CSV export (`buildCsv`/`downloadCsv`) is unchanged.
 - `TalliesPage.module.css` deleted.
 
+### Nominations review (done)
+
+- Rebuilt on `DataTable`, the app `StatusBadge`/`ConfirmDialog`/
+  `CodePill`/`GmtTime`/`EmptyState`, `NativeSelect`. Approve/reject/merge
+  requests, the exact server-error text, and reloading after every
+  action are unchanged. Reject still uses the app `ConfirmDialog` with a
+  required reason; Merge — which needs its own nominee-picker `<select>`,
+  not just a yes/no — is now a plain `Dialog` (not `ConfirmDialog`, which
+  has no slot for extra fields) with its own pending/error state, instead
+  of the legacy hand-rolled `<dialog>` + manual focus-restore.
+- `NominationsPage.module.css` deleted. Added two new tests for the
+  merge flow (listing active nominees of the nomination's category,
+  sending the chosen id, and showing a refusal's exact message) since
+  none existed before.
+
 ### Edited tests
 
+- `NominationsPage.test.tsx`: the reject-dialog query changed from
+  `getByRole('dialog')` to `getByRole('alertdialog')` — the app
+  `ConfirmDialog` is a Radix `AlertDialog`, not a plain dialog.
 - `TalliesPage.test.tsx`: the tied-rank assertion changed from
   `getAllByRole('img', { name: 'Rank 1, tied' })` to asserting the
   accessible name is `'Rank 1'` and the visible `'tied'` text appears
@@ -266,7 +284,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/components/ui/StepCard/StepCard.module.css` (ditto)
 - `src/pages/admin/AuditLogPage/AuditLogPage.module.css`
 - `src/pages/admin/CategoriesPage/CategoriesPage.module.css`
-- `src/pages/admin/NominationsPage/NominationsPage.module.css`
 - `src/pages/admin/NomineesPage/NomineesPage.module.css`
 
 Removed in Phase 2: `HeroIllustration.module.css`,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   getNominations,
   getAllCategories,
@@ -12,20 +12,31 @@ import {
   type NomineeSummary,
   type Category,
 } from '../../../api/client'
-import { StatusBadge } from '../../../components/StatusBadge/StatusBadge'
-import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
-import { FilterBar } from '../../../components/admin/FilterBar/FilterBar'
-import { DataTable } from '../../../components/admin/DataTable/DataTable'
-import { ConfirmDialog } from '../../../components/admin/ConfirmDialog/ConfirmDialog'
-import { InlineError } from '../../../components/admin/InlineError/InlineError'
-import { useToast } from '../../../components/admin/Toast/Toast'
-import { Button } from '../../../components/ui/Button/Button'
-import dialogStyles from '../../../components/admin/ConfirmDialog/ConfirmDialog.module.css'
-import styles from './NominationsPage.module.css'
+import { usePageTitle } from '../../../hooks/usePageTitle'
+import { notify } from '@/components/app/notify/notify'
+import { StatusBadge } from '@/components/app/StatusBadge/StatusBadge'
+import { PageHeader } from '@/components/app/PageHeader/PageHeader'
+import { DataTable, type DataTableColumn } from '@/components/app/DataTable/DataTable'
+import { EmptyState } from '@/components/app/EmptyState/EmptyState'
+import { ConfirmDialog } from '@/components/app/ConfirmDialog/ConfirmDialog'
+import { CodePill } from '@/components/app/CodePill/CodePill'
+import { GmtTime } from '@/components/app/GmtTime/GmtTime'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
 
 type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected'
 
 export function NominationsPage() {
+  usePageTitle('Nominations | Admin')
   const [categories, setCategories] = useState<Category[]>([])
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState('')
@@ -61,88 +72,115 @@ export function NominationsPage() {
   const hasFilters = statusFilter !== 'all' || categoryFilter !== ''
   const pendingCount = nominations.filter((n) => n.status === 'pending').length
 
+  const columns: DataTableColumn<Nomination>[] = [
+    {
+      key: 'nominee',
+      header: 'Nominee',
+      cell: (n) => (
+        <div className="flex flex-col">
+          <span>{n.nominee_name}</span>
+          <span className="text-xs text-muted-foreground">{n.nominee_phone}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'category',
+      header: 'Category',
+      cell: (n) => {
+        const category = categories.find((c) => c.id === n.category_id)
+        return category ? `${category.code_letter} — ${category.name}` : n.category_id
+      },
+    },
+    {
+      key: 'nominator',
+      header: 'Nominator',
+      cell: (n) => (
+        <div className="flex flex-col">
+          <span>{n.nominator_name}</span>
+          <span className="text-xs text-muted-foreground">{n.nominator_phone}</span>
+        </div>
+      ),
+    },
+    { key: 'status', header: 'Status', cell: (n) => <StatusBadge status={n.status} /> },
+    { key: 'created', header: 'Created', cell: (n) => <GmtTime iso={n.created_at} /> },
+    {
+      key: 'nominee_code',
+      header: 'Nominee code',
+      cell: (n) => <NomineeCodeCell nomination={n} />,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (n) => <NominationActions nomination={n} categories={categories} onChanged={reload} />,
+    },
+  ]
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <PageHeader title="Nominations" description="Review, approve, reject, or merge submitted nominations." />
 
-      <FilterBar
-        onClear={
-          hasFilters
-            ? () => {
-                setStatusFilter('all')
-                setCategoryFilter('')
-              }
-            : undefined
-        }
-      >
-        <label>
-          Status
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
+      <div className="flex flex-wrap items-end gap-4 rounded-lg border border-border bg-card p-3">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Status</span>
+          <NativeSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+            className="w-40"
+          >
             <option value="all">All</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
-          </select>
+          </NativeSelect>
         </label>
 
-        <label>
-          Category
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Category</span>
+          <NativeSelect value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="w-56">
             <option value="">All categories</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
-      </FilterBar>
 
-      {!loading && <p className={styles.count}>{pendingCount} pending</p>}
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStatusFilter('all')
+              setCategoryFilter('')
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
 
-      {error && <InlineError message={error} />}
+      {!loading && <p className="text-sm text-muted-foreground">{pendingCount} pending</p>}
+
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       <DataTable
         caption="Nominations"
-        colSpan={7}
-        isLoading={loading}
-        isEmpty={!loading && nominations.length === 0}
-        emptyMessage="No nominations found."
-        head={
-          <tr>
-            <th>Nominee</th>
-            <th>Category</th>
-            <th>Nominator</th>
-            <th>Status</th>
-            <th>Created</th>
-            <th>Nominee code</th>
-            <th>Actions</th>
-          </tr>
-        }
-      >
-        {nominations.map((nomination) => (
-          <NominationRow key={nomination.id} nomination={nomination} categories={categories} onChanged={reload} />
-        ))}
-      </DataTable>
+        columns={columns}
+        rows={nominations}
+        getRowId={(n) => String(n.id)}
+        loading={loading}
+        empty={<EmptyState message="No nominations found." />}
+      />
     </div>
   )
 }
 
-function NominationRow({
-  nomination,
-  categories,
-  onChanged,
-}: {
-  nomination: Nomination
-  categories: Category[]
-  onChanged: () => void
-}) {
-  const { showToast } = useToast()
-  const category = categories.find((c) => c.id === nomination.category_id)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [showRejectDialog, setShowRejectDialog] = useState(false)
-  const [showMergeDialog, setShowMergeDialog] = useState(false)
+function NomineeCodeCell({ nomination }: { nomination: Nomination }) {
   const [nomineeCode, setNomineeCode] = useState<string | null>(null)
 
   useEffect(() => {
@@ -153,139 +191,118 @@ function NominationRow({
     }
   }, [nomination.status, nomination.nominee_id])
 
+  return (
+    <div className="flex flex-col gap-1">
+      {nomination.status === 'approved' && nomineeCode && <CodePill code={nomineeCode} />}
+      {nomination.rejection_reason && (
+        <span className="text-xs text-muted-foreground">Reason: {nomination.rejection_reason}</span>
+      )}
+    </div>
+  )
+}
+
+function NominationActions({
+  nomination,
+  categories,
+  onChanged,
+}: {
+  nomination: Nomination
+  categories: Category[]
+  onChanged: () => void
+}) {
+  const [approving, setApproving] = useState(false)
+  const [approveError, setApproveError] = useState<string | null>(null)
+  const [showRejectDialog, setShowRejectDialog] = useState(false)
+  const [showMergeDialog, setShowMergeDialog] = useState(false)
+
   async function handleApprove() {
-    setBusy(true)
-    setActionError(null)
+    setApproving(true)
+    setApproveError(null)
     try {
       await approveNomination(nomination.id)
-      showToast(`${nomination.nominee_name} approved.`)
+      notify.success(`${nomination.nominee_name} approved.`)
       onChanged()
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : 'Failed to approve.')
+      setApproveError(err instanceof ApiError ? err.message : 'Failed to approve.')
     } finally {
-      setBusy(false)
+      setApproving(false)
     }
   }
 
   async function handleReject(reason?: string) {
-    setBusy(true)
-    setActionError(null)
-    try {
-      await rejectNomination(nomination.id, reason ?? '')
-      setShowRejectDialog(false)
-      showToast(`${nomination.nominee_name} rejected.`)
-      onChanged()
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : 'Failed to reject.')
-    } finally {
-      setBusy(false)
-    }
+    await rejectNomination(nomination.id, reason ?? '')
+    setShowRejectDialog(false)
+    notify.success(`${nomination.nominee_name} rejected.`)
+    onChanged()
   }
 
   async function handleMerge(nomineeId: number) {
-    setBusy(true)
-    setActionError(null)
-    try {
-      await mergeNomination(nomination.id, nomineeId)
-      setShowMergeDialog(false)
-      showToast(`${nomination.nominee_name} merged.`)
-      onChanged()
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : 'Failed to merge.')
-    } finally {
-      setBusy(false)
-    }
+    await mergeNomination(nomination.id, nomineeId)
+    setShowMergeDialog(false)
+    notify.success(`${nomination.nominee_name} merged.`)
+    onChanged()
   }
 
+  if (nomination.status !== 'pending') return null
+
   return (
-    <tr>
-      <td data-label="Nominee">
-        {nomination.nominee_name}
-        <br />
-        <small>{nomination.nominee_phone}</small>
-      </td>
-      <td data-label="Category">{category ? `${category.code_letter} — ${category.name}` : nomination.category_id}</td>
-      <td data-label="Nominator">
-        {nomination.nominator_name}
-        <br />
-        <small>{nomination.nominator_phone}</small>
-      </td>
-      <td data-label="Status">
-        <StatusBadge status={nomination.status} />
-      </td>
-      <td data-label="Created">
-        <time dateTime={nomination.created_at} title={new Date(nomination.created_at).toLocaleString()}>
-          {new Date(nomination.created_at).toLocaleDateString()}
-        </time>
-      </td>
-      <td data-label="Nominee code">
-        {nomination.status === 'approved' && nomineeCode && (
-          <div className={styles.nomineeIdTag}>{nomineeCode}</div>
-        )}
-        {nomination.rejection_reason && (
-          <div className={styles.rejectionReason}>Reason: {nomination.rejection_reason}</div>
-        )}
-      </td>
-      <td data-label="Actions">
-        {nomination.status === 'pending' && (
-          <div className="row-actions">
-            <div className="btn-group">
-              <Button variant="primary" className="btn-sm" onClick={handleApprove} loading={busy} loadingLabel="Approving">
-                Approve
-              </Button>
-              <Button variant="danger" className="btn-sm" onClick={() => setShowRejectDialog(true)} disabled={busy}>
-                Reject
-              </Button>
-              <Button variant="secondary" className="btn-sm" onClick={() => setShowMergeDialog(true)} disabled={busy}>
-                Merge…
-              </Button>
-            </div>
-          </div>
-        )}
-        {actionError && <InlineError message={actionError} />}
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={handleApprove} disabled={approving}>
+          {approving ? 'Approving…' : 'Approve'}
+        </Button>
+        <Button variant="destructive" size="sm" onClick={() => setShowRejectDialog(true)} disabled={approving}>
+          Reject
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setShowMergeDialog(true)} disabled={approving}>
+          Merge…
+        </Button>
+      </div>
+      {approveError && (
+        <p role="alert" className="text-sm text-destructive">
+          {approveError}
+        </p>
+      )}
 
-        <ConfirmDialog
-          open={showRejectDialog}
-          title="Reject nomination"
-          message={`Reject the nomination for ${nomination.nominee_name}?`}
-          confirmLabel="Reject"
-          danger
-          requireReason
-          reasonLabel="Reason for rejection"
-          busy={busy}
-          onConfirm={(reason) => handleReject(reason)}
-          onCancel={() => setShowRejectDialog(false)}
+      <ConfirmDialog
+        open={showRejectDialog}
+        onOpenChange={setShowRejectDialog}
+        title="Reject nomination"
+        description={`Reject the nomination for ${nomination.nominee_name}?`}
+        confirmLabel="Reject"
+        variant="destructive"
+        reasonLabel="Reason for rejection"
+        onConfirm={handleReject}
+      />
+
+      {showMergeDialog && (
+        <MergeDialog
+          categoryId={nomination.category_id}
+          categoryName={categories.find((c) => c.id === nomination.category_id)?.name}
+          onConfirm={handleMerge}
+          onOpenChange={setShowMergeDialog}
         />
-
-        {showMergeDialog && (
-          <MergeDialog
-            categoryId={nomination.category_id}
-            busy={busy}
-            onConfirm={handleMerge}
-            onCancel={() => setShowMergeDialog(false)}
-          />
-        )}
-      </td>
-    </tr>
+      )}
+    </div>
   )
 }
 
 function MergeDialog({
   categoryId,
-  busy,
+  categoryName,
   onConfirm,
-  onCancel,
+  onOpenChange,
 }: {
   categoryId: number
-  busy: boolean
-  onConfirm: (nomineeId: number) => void
-  onCancel: () => void
+  categoryName?: string
+  onConfirm: (nomineeId: number) => Promise<void>
+  onOpenChange: (open: boolean) => void
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const previouslyFocused = useRef<HTMLElement | null>(null)
   const [nominees, setNominees] = useState<NomineeSummary[] | null>(null)
   const [selectedNomineeId, setSelectedNomineeId] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [confirmError, setConfirmError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     getNominees(categoryId)
@@ -293,59 +310,66 @@ function MergeDialog({
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Failed to load nominees.'))
   }, [categoryId])
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    previouslyFocused.current = document.activeElement as HTMLElement | null
-    dialog.showModal()
-  }, [])
-
-  function handleClose() {
-    onCancel()
-    previouslyFocused.current?.focus()
+  async function handleConfirm() {
+    setBusy(true)
+    setConfirmError(null)
+    try {
+      await onConfirm(Number(selectedNomineeId))
+    } catch (err) {
+      setConfirmError(err instanceof ApiError ? err.message : 'Failed to merge.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={dialogStyles.dialog}
-      aria-labelledby="merge-dialog-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        handleClose()
-      }}
-      onClose={handleClose}
-    >
-      <h2 id="merge-dialog-title">Merge into an existing nominee</h2>
-      <p>Choose the nominee this nomination should be merged into.</p>
+    <Dialog open onOpenChange={(open) => !busy && onOpenChange(open)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Merge into an existing nominee</DialogTitle>
+          <DialogDescription>
+            Choose the active nominee in {categoryName ?? 'this category'} this nomination should be merged into.
+          </DialogDescription>
+        </DialogHeader>
 
-      {loadError && <InlineError message={loadError} />}
+        {loadError && (
+          <p role="alert" className="text-sm text-destructive">
+            {loadError}
+          </p>
+        )}
 
-      <div className="field">
-        <label htmlFor="merge-nominee">Nominee</label>
-        <select id="merge-nominee" value={selectedNomineeId} onChange={(e) => setSelectedNomineeId(e.target.value)}>
-          <option value="">Choose an existing nominee</option>
-          {nominees?.map((nominee) => (
-            <option key={nominee.id} value={nominee.id}>
-              {nominee.code} — {nominee.full_name}
-            </option>
-          ))}
-        </select>
-      </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="merge-nominee">Nominee</Label>
+          <NativeSelect
+            id="merge-nominee"
+            value={selectedNomineeId}
+            onChange={(e) => setSelectedNomineeId(e.target.value)}
+            disabled={busy}
+          >
+            <option value="">Choose an existing nominee</option>
+            {nominees?.map((nominee) => (
+              <option key={nominee.id} value={nominee.id}>
+                {nominee.code} — {nominee.full_name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
 
-      <div className={dialogStyles.actions}>
-        <button type="button" className="btn btn-secondary" onClick={handleClose} disabled={busy}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={busy || !selectedNomineeId}
-          onClick={() => onConfirm(Number(selectedNomineeId))}
-        >
-          Confirm merge
-        </button>
-      </div>
-    </dialog>
+        {confirmError && (
+          <p role="alert" className="text-sm text-destructive">
+            {confirmError}
+          </p>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button disabled={busy || !selectedNomineeId} onClick={handleConfirm}>
+            Confirm merge
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
