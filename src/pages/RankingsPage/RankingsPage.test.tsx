@@ -206,7 +206,7 @@ describe('RankingsPage', () => {
     await user.click(await screen.findByRole('button', { name: /cat a/i }))
 
     expect(screen.getAllByText(/^tied$/i)).toHaveLength(2)
-    expect(screen.getAllByRole('img', { name: 'Rank 1, tied' })).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Rank 1' })).toHaveLength(2)
     expect(screen.getByRole('img', { name: 'Rank 3' })).toBeInTheDocument()
   })
 
@@ -220,10 +220,11 @@ describe('RankingsPage', () => {
 
     renderPage()
     await user.click(await screen.findByRole('button', { name: /cat a/i }))
-    await user.click(screen.getByRole('button', { name: /^copy$/i }))
+    const copyButton = screen.getByText('A10').closest('li')!.querySelector('button')!
+    await user.click(copyButton)
 
     expect(writeText).toHaveBeenCalledWith('A10')
-    expect(await screen.findByRole('button', { name: /^copied$/i })).toBeInTheDocument()
+    await waitFor(() => expect(copyButton).toHaveTextContent('Copied'))
   })
 
   it('shows only the server message when rankings are not visible', async () => {
@@ -545,7 +546,7 @@ describe('RankingsPage', () => {
     for (const [name, label, width] of expectations) {
       const row = screen.getByText(name).closest('li') as HTMLElement
       expect(within(row).getByText(label)).toBeInTheDocument()
-      const fill = row.querySelector('[aria-hidden="true"] > span') as HTMLElement
+      const fill = row.querySelector('[aria-hidden="true"] > div') as HTMLElement
       expect(fill.style.width).toBe(width)
     }
   })
@@ -696,7 +697,7 @@ describe('RankingsPage', () => {
       renderPage()
       await user.click(await screen.findByRole('button', { name: /cat a/i }))
 
-      const fill = (await screen.findByText('Jane Doe')).closest('li')!.querySelector('[aria-hidden="true"] > span') as HTMLElement
+      const fill = (await screen.findByText('Jane Doe')).closest('li')!.querySelector('[aria-hidden="true"] > div') as HTMLElement
       expect(fill.className).not.toMatch(/animated/i)
     } finally {
       window.matchMedia = originalMatchMedia

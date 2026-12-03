@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 type CodePillProps = {
-  code: string
+  /** Usually the plain code string; a ReactNode when it needs search-match highlighting. */
+  code: ReactNode
   className?: string
 }
 
