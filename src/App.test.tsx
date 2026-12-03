@@ -153,6 +153,6 @@ describe('App admin routes', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByRole('heading', { level: 2, name: /log in/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^log in$/i })).toBeInTheDocument()
   })
 })

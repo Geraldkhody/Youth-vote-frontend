@@ -1,18 +1,23 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react'
 import { useAuthContext } from '../../../context/AuthContext'
 import { ApiError } from '../../../api/client'
-import { Button } from '../../../components/ui/Button/Button'
-import { FormField } from '../../../components/admin/FormField/FormField'
-import { InlineError } from '../../../components/admin/InlineError/InlineError'
-import styles from './LoginPage.module.css'
+import { EVENT_NAME } from '../../../config'
+import { usePageTitle } from '../../../hooks/usePageTitle'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { FormField } from '@/components/app/FormField/FormField'
+import { PageContainer } from '@/components/app/PageContainer/PageContainer'
 
 export function LoginPage() {
+  usePageTitle('Log in | Admin')
   const { login } = useAuthContext()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -31,31 +36,66 @@ export function LoginPage() {
   }
 
   return (
-    <div className={`centered-page ${styles.page}`}>
-      <div className={styles.brand}>
-        <h1>Youth Awards</h1>
-        <p>Admin dashboard</p>
+    <PageContainer variant="narrow" className="flex min-h-screen items-center bg-accent/30 py-10">
+      <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold text-foreground">{EVENT_NAME}</h1>
+          <p className="text-sm text-muted-foreground">Admin dashboard</p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Log in</CardTitle>
+            <CardDescription>Sign in to review nominations and manage nominees.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {error && (
+              <p role="alert" className="mb-4 text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              <FormField id="email" label="Email">
+                <Input
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </FormField>
+
+              <div className="relative">
+                <FormField id="password" label="Password">
+                  <Input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pr-10"
+                  />
+                </FormField>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute bottom-0 right-0 h-10 w-10"
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+                </Button>
+              </div>
+
+              <Button type="submit" disabled={submitting} aria-label={submitting ? 'Logging in' : undefined} className="w-full">
+                {submitting && (
+                  <Loader2Icon role="status" aria-label="Working" className="animate-spin motion-reduce:animate-none" />
+                )}
+                Log in
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
-
-      <div className="card">
-        <h2>Log in</h2>
-        <p className={styles.subtitle}>Sign in to review nominations and manage nominees.</p>
-
-        {error && <InlineError message={error} />}
-        <form onSubmit={handleSubmit} noValidate>
-          <FormField id="email" label="Email">
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </FormField>
-
-          <FormField id="password" label="Password">
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </FormField>
-
-          <Button type="submit" className="btn-block" loading={submitting} loadingLabel="Logging in">
-            Log in
-          </Button>
-        </form>
-      </div>
-    </div>
+    </PageContainer>
   )
 }

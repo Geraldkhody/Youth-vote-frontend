@@ -142,6 +142,23 @@ Tailwind's equivalent takes over for that element.
 - No change-password or admin-users page exists in this codebase, so
   those parts of the admin rebuild are skipped — nothing to migrate.
 
+### Login (done)
+
+- `LoginPage` rebuilt on `Card` + `FormField` + `Input` + `Button`
+  instead of the legacy `card`/`FormField`(admin)/`InlineError` classes.
+  Added a show/hide password icon button (`EyeIcon`/`EyeOffIcon`,
+  `aria-label` "Show password"/"Hide password") and a spinner
+  (`Loader2Icon`) with the submit button disabled while pending — neither
+  existed before. `autocomplete="username"`/`"current-password"` added
+  per the design brief. The server's message is still shown exactly, in
+  a `role="alert"` paragraph. No change-password page exists to migrate.
+  `LoginPage.module.css` deleted; new `LoginPage.test.tsx` added (there
+  was no prior test for this page).
+- `FormField`'s single-child-clone contract means the toggle button can't
+  live inside it (it would receive the field's `id`/`aria-describedby`
+  instead of the `Input`) — the `relative`/`absolute` wrapper sits
+  *around* `FormField`, not inside it.
+
 ### Edited tests
 
 - None of the existing admin tests needed edits; `AdminLayout.test.tsx`'s
@@ -150,7 +167,10 @@ Tailwind's equivalent takes over for that element.
 - Added three new cases to `App.test.tsx` ("App admin routes"): the
   `/admin/*` not-found page renders inside the admin shell, the noindex
   meta tag is added/removed with the admin route, and a 401 redirects to
-  `/admin/login`.
+  `/admin/login`. That last case asserts the "Log in" *button* (not a
+  heading) is reached — `CardTitle` renders a styled `<div>`, not a
+  heading (same as every other Phase 1/2-based page), so the page's only
+  heading is its `<h1>`.
 
 ## Legacy CSS files (shrinks to zero by Phase 4)
 
@@ -182,7 +202,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/components/ui/StepCard/StepCard.module.css` (ditto)
 - `src/pages/admin/AuditLogPage/AuditLogPage.module.css`
 - `src/pages/admin/CategoriesPage/CategoriesPage.module.css`
-- `src/pages/admin/LoginPage/LoginPage.module.css`
 - `src/pages/admin/NominationsPage/NominationsPage.module.css`
 - `src/pages/admin/NomineesPage/NomineesPage.module.css`
 - `src/pages/admin/TalliesPage/TalliesPage.module.css`
