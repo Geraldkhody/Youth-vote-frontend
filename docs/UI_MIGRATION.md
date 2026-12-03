@@ -99,6 +99,59 @@ Phase 1 onward removes legacy CSS a file (or a page's `.module.css`) at a
 time; once a given legacy declaration is gone, it stops winning and
 Tailwind's equivalent takes over for that element.
 
+## Phase 3: admin (in progress)
+
+### Admin shell (done)
+
+- `AdminLayout` rebuilt on Tailwind + the Phase 1 primitives: a fixed
+  240px (`w-60`) sidebar on desktop (lucide icons, `NavLink`'s built-in
+  `aria-current="page"` plus a left border + `font-medium` for the active
+  link — colour is never the only cue), a `Sheet`-based drawer on phones
+  (default `modal` Radix behaviour, so focus-trapping and Escape-to-close
+  come for free), a skip link, and one `<main id="admin-main">` landmark.
+  On every route change it closes the drawer, scrolls to top and moves
+  focus to `<main>`, mirroring `PublicLayout`. While mounted it adds a
+  `<meta name="robots" content="noindex">` tag and removes it on unmount.
+  `AdminLayout.module.css` deleted.
+- New `src/components/AdminShell/AdminShell.tsx` bundles `RequireAdmin` +
+  `AdminLayout` into one module and is the thing `App.tsx` actually
+  `React.lazy`s — this is what keeps the admin guard/chrome itself (not
+  just each page) out of the public bundle. `RequireAdmin` was left
+  untouched (still takes `children`, not an `Outlet`) since
+  `RequireAdmin.test.tsx` renders it standalone.
+- New `AdminNotFound` (in `App.tsx`) plus a trailing `/admin/*` route
+  catch-all, so an unknown admin URL renders inside the admin shell
+  instead of falling through to the public not-found page.
+- Every admin page is now its own `React.lazy` chunk, same pattern as the
+  public pages past the home page.
+- `window.matchMedia` is now polyfilled once in `src/setupTests.ts`
+  instead of per-test-file, since the app root will mount `<Toaster />`
+  once a page actually calls `notify` (not yet — see below).
+
+### Decisions
+
+- `<Toaster />` is not mounted yet. No admin page calls `notify` yet (they
+  still use the legacy `useToast`/`ToastProvider`), and mounting it early
+  only adds `sonner` to every route's bundle for nothing. It gets mounted
+  in `App.tsx` (after `<Routes>`, so its always-present `tabIndex={-1}`
+  section doesn't land before the skip link in DOM order) in the commit
+  that migrates the first page off `useToast`, and `ToastProvider` is
+  deleted once every page that calls `showToast` has moved to `notify`
+  (currently: `CategoriesPage`, `NominationsPage`, `NomineesPage`,
+  `VotingSettingsPage`).
+- No change-password or admin-users page exists in this codebase, so
+  those parts of the admin rebuild are skipped — nothing to migrate.
+
+### Edited tests
+
+- None of the existing admin tests needed edits; `AdminLayout.test.tsx`'s
+  two assertions (menu button `aria-expanded` toggling, Escape closing it)
+  pass unchanged against the Sheet-based rebuild.
+- Added three new cases to `App.test.tsx` ("App admin routes"): the
+  `/admin/*` not-found page renders inside the admin shell, the noindex
+  meta tag is added/removed with the admin route, and a 401 redirects to
+  `/admin/login`.
+
 ## Legacy CSS files (shrinks to zero by Phase 4)
 
 Phase 2 (public pages) removed every public-page and public-component
@@ -116,7 +169,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/components/admin/LoadingSkeleton/LoadingSkeleton.module.css`
 - `src/components/admin/PageHeader/PageHeader.module.css`
 - `src/components/admin/Toast/Toast.module.css`
-- `src/components/AdminLayout/AdminLayout.module.css`
 - `src/components/ui/Accordion/Accordion.module.css` (legacy hand-built,
   still used by admin pages — see the note below)
 - `src/components/ui/Button/Button.module.css` (ditto)

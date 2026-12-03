@@ -1,19 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './components/admin/Toast/Toast'
-import { RequireAdmin } from './components/RequireAdmin/RequireAdmin'
-import { AdminLayout } from './components/AdminLayout/AdminLayout'
 import { PublicLayout } from './components/PublicLayout/PublicLayout'
 import { HomePage } from './pages/HomePage/HomePage'
-import { LoginPage } from './pages/admin/LoginPage/LoginPage'
-import { NominationsPage } from './pages/admin/NominationsPage/NominationsPage'
-import { NomineesPage as AdminNomineesPage } from './pages/admin/NomineesPage/NomineesPage'
-import { CategoriesPage as AdminCategoriesPage } from './pages/admin/CategoriesPage/CategoriesPage'
-import { AuditLogPage } from './pages/admin/AuditLogPage/AuditLogPage'
-import { VotingSettingsPage } from './pages/admin/VotingSettingsPage/VotingSettingsPage'
-import { TransactionsPage } from './pages/admin/TransactionsPage/TransactionsPage'
-import { TalliesPage } from './pages/admin/TalliesPage/TalliesPage'
 
 // Every public route past the home page is its own chunk, so the home
 // page's bundle stays light and the less-visited pages (rankings
@@ -26,6 +16,34 @@ const ResultsPage = lazy(() => import('./pages/ResultsPage/ResultsPage').then((m
 const RankingsPage = lazy(() => import('./pages/RankingsPage/RankingsPage').then((m) => ({ default: m.RankingsPage })))
 const FaqPage = lazy(() => import('./pages/FaqPage/FaqPage').then((m) => ({ default: m.FaqPage })))
 const ContactPage = lazy(() => import('./pages/ContactPage/ContactPage').then((m) => ({ default: m.ContactPage })))
+
+// The whole admin area is its own lazy chunk group: none of this loads on
+// a public route, and the public bundle never pulls in admin code.
+const LoginPage = lazy(() => import('./pages/admin/LoginPage/LoginPage').then((m) => ({ default: m.LoginPage })))
+const NominationsPage = lazy(() =>
+  import('./pages/admin/NominationsPage/NominationsPage').then((m) => ({ default: m.NominationsPage })),
+)
+const AdminNomineesPage = lazy(() =>
+  import('./pages/admin/NomineesPage/NomineesPage').then((m) => ({ default: m.NomineesPage })),
+)
+const AdminCategoriesPage = lazy(() =>
+  import('./pages/admin/CategoriesPage/CategoriesPage').then((m) => ({ default: m.CategoriesPage })),
+)
+const AuditLogPage = lazy(() =>
+  import('./pages/admin/AuditLogPage/AuditLogPage').then((m) => ({ default: m.AuditLogPage })),
+)
+const VotingSettingsPage = lazy(() =>
+  import('./pages/admin/VotingSettingsPage/VotingSettingsPage').then((m) => ({ default: m.VotingSettingsPage })),
+)
+const TransactionsPage = lazy(() =>
+  import('./pages/admin/TransactionsPage/TransactionsPage').then((m) => ({ default: m.TransactionsPage })),
+)
+const TalliesPage = lazy(() =>
+  import('./pages/admin/TalliesPage/TalliesPage').then((m) => ({ default: m.TalliesPage })),
+)
+const AdminShell = lazy(() =>
+  import('./components/AdminShell/AdminShell').then((m) => ({ default: m.AdminShell })),
+)
 
 // Dev-only route: never imported (let alone bundled) in a production build,
 // since the import itself is behind import.meta.env.DEV.
@@ -46,6 +64,28 @@ function NotFound() {
         Back to home
       </Link>
     </div>
+  )
+}
+
+function AdminNotFound() {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center">
+      <h1 className="text-2xl font-semibold text-foreground">Page not found</h1>
+      <p className="text-sm text-muted-foreground">We couldn&apos;t find that admin page.</p>
+      <Link to="/admin/nominations" className="text-sm font-medium text-primary hover:underline">
+        Back to nominations
+      </Link>
+    </div>
+  )
+}
+
+function AdminRoute({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      <AdminShell>
+        <Suspense fallback={null}>{children}</Suspense>
+      </AdminShell>
+    </Suspense>
   )
 }
 
@@ -122,75 +162,76 @@ export function App() {
             />
             <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="/admin/login" element={<LoginPage />} />
+          <Route
+            path="/admin/login"
+            element={
+              <Suspense fallback={null}>
+                <LoginPage />
+              </Suspense>
+            }
+          />
           <Route
             path="/admin/nominations"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <NominationsPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <NominationsPage />
+              </AdminRoute>
             }
           />
           <Route
             path="/admin/nominees"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <AdminNomineesPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <AdminNomineesPage />
+              </AdminRoute>
             }
           />
           <Route
             path="/admin/categories"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <AdminCategoriesPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <AdminCategoriesPage />
+              </AdminRoute>
             }
           />
           <Route
             path="/admin/audit-log"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <AuditLogPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <AuditLogPage />
+              </AdminRoute>
             }
           />
           <Route
             path="/admin/voting"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <VotingSettingsPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <VotingSettingsPage />
+              </AdminRoute>
             }
           />
           <Route
             path="/admin/transactions"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <TransactionsPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <TransactionsPage />
+              </AdminRoute>
             }
           />
           <Route
             path="/admin/tallies"
             element={
-              <RequireAdmin>
-                <AdminLayout>
-                  <TalliesPage />
-                </AdminLayout>
-              </RequireAdmin>
+              <AdminRoute>
+                <TalliesPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/*"
+            element={
+              <AdminRoute>
+                <AdminNotFound />
+              </AdminRoute>
             }
           />
           {import.meta.env.DEV && StyleGuidePage && (

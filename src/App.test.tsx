@@ -112,3 +112,47 @@ describe('App public routes', () => {
     expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/')
   })
 })
+
+describe('App admin routes', () => {
+  beforeEach(() => {
+    mockedGetCurrentAdmin.mockReset().mockResolvedValue({ name: 'Admin User', email: 'admin@example.com' })
+  })
+
+  it('shows an unknown admin route as a not-found page inside the admin shell', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/this-page-does-not-exist']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/page not found/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to nominations/i })).toHaveAttribute('href', '/admin/nominations')
+    // Still inside the admin shell, not the public layout.
+    expect(screen.getByRole('navigation', { name: /admin navigation/i })).toBeInTheDocument()
+  })
+
+  it('adds a noindex meta tag while an admin route is mounted and removes it on leaving', async () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/admin/nominations']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex'))
+
+    unmount()
+    expect(document.querySelector('meta[name="robots"]')).not.toBeInTheDocument()
+  })
+
+  it('redirects to /admin/login when hitting an admin route while logged out', async () => {
+    mockedGetCurrentAdmin.mockReset().mockRejectedValue(new client.ApiError('authentication required', 401))
+
+    render(
+      <MemoryRouter initialEntries={['/admin/tallies']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { level: 2, name: /log in/i })).toBeInTheDocument()
+  })
+})
