@@ -224,6 +224,21 @@ Tailwind's equivalent takes over for that element.
   sending the chosen id, and showing a refusal's exact message) since
   none existed before.
 
+### Nominees (done)
+
+- Rebuilt on `DataTable`, the app `CodePill`/`CopyButton`/
+  `ConfirmDialog`/`FormField`/`EmptyState`, category cards as `Card`,
+  and the detail panel as a `Sheet` (one responsive implementation for
+  both phone and wide screens, not two separate renderings — Radix's
+  Sheet already handles both reasonably, and the legacy page had no
+  separate "wide screen" layout to preserve). Edit form, the full phone
+  number shown, Deactivate with a required reason, and "only active
+  nominees are listed" are unchanged. Copy moved from a bespoke
+  copy/paste button with its own `showToast` success/failure messages to
+  the shared `CopyButton` (visible label + `aria-live` region, no toast).
+- `NomineesPage.module.css` deleted. Added `NomineesPage.test.tsx` (there
+  was no prior test for this page).
+
 ### Edited tests
 
 - `NominationsPage.test.tsx`: the reject-dialog query changed from
@@ -284,7 +299,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/components/ui/StepCard/StepCard.module.css` (ditto)
 - `src/pages/admin/AuditLogPage/AuditLogPage.module.css`
 - `src/pages/admin/CategoriesPage/CategoriesPage.module.css`
-- `src/pages/admin/NomineesPage/NomineesPage.module.css`
 
 Removed in Phase 2: `HeroIllustration.module.css`,
 `PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,

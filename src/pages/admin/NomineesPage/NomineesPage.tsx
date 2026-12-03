@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ArrowLeftIcon } from 'lucide-react'
 import {
   getNominees,
   getNominee,
@@ -10,16 +11,22 @@ import {
   type Category,
 } from '../../../api/client'
 import { useCategories } from '../../../hooks/useCategories'
-import { PageHeader } from '../../../components/admin/PageHeader/PageHeader'
-import { DataTable } from '../../../components/admin/DataTable/DataTable'
-import { ConfirmDialog } from '../../../components/admin/ConfirmDialog/ConfirmDialog'
-import { InlineError } from '../../../components/admin/InlineError/InlineError'
-import { FormField } from '../../../components/admin/FormField/FormField'
-import { useToast } from '../../../components/admin/Toast/Toast'
-import { Button } from '../../../components/ui/Button/Button'
-import styles from './NomineesPage.module.css'
+import { usePageTitle } from '../../../hooks/usePageTitle'
+import { notify } from '@/components/app/notify/notify'
+import { PageHeader } from '@/components/app/PageHeader/PageHeader'
+import { DataTable, type DataTableColumn } from '@/components/app/DataTable/DataTable'
+import { EmptyState } from '@/components/app/EmptyState/EmptyState'
+import { ConfirmDialog } from '@/components/app/ConfirmDialog/ConfirmDialog'
+import { FormField } from '@/components/app/FormField/FormField'
+import { CodePill } from '@/components/app/CodePill/CodePill'
+import { CopyButton } from '@/components/app/CopyButton/CopyButton'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 
 export function NomineesPage() {
+  usePageTitle('Nominees | Admin')
   const { categories } = useCategories()
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
   const [nominees, setNominees] = useState<NomineeSummary[]>([])
@@ -50,122 +57,85 @@ export function NomineesPage() {
     setSelectedId(null)
   }
 
+  const columns: DataTableColumn<NomineeSummary>[] = [
+    { key: 'code', header: 'Code', cell: (n) => <CodePill code={n.code} /> },
+    { key: 'name', header: 'Name', cell: (n) => n.full_name },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (n) => (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setSelectedId(n.id)}>
+            View
+          </Button>
+          <CopyButton text={n.code} />
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <PageHeader title="Nominees" description="This list shows active nominees only." />
 
       {!selectedCategory && (
-        <div className={styles.categoryGrid}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => (
-            <button
-              type="button"
-              key={category.id}
-              className={styles.categoryCard}
-              onClick={() => selectCategory(category)}
-            >
-              <h3>{category.name}</h3>
-              {category.description && <p>{category.description}</p>}
+            <button type="button" key={category.id} onClick={() => selectCategory(category)} className="text-left">
+              <Card className="h-full transition-colors hover:bg-muted/50">
+                <CardHeader>
+                  <CardTitle>{category.name}</CardTitle>
+                  {category.description && <CardDescription>{category.description}</CardDescription>}
+                </CardHeader>
+              </Card>
             </button>
           ))}
-          {categories.length === 0 && <p className="page-message">No categories yet.</p>}
+          {categories.length === 0 && <p className="text-sm text-muted-foreground">No categories yet.</p>}
         </div>
       )}
 
       {selectedCategory && (
         <>
-          <Button variant="secondary" onClick={() => setSelectedCategory(null)}>
-            ← Back to categories
+          <Button variant="secondary" size="sm" className="self-start" onClick={() => setSelectedCategory(null)}>
+            <ArrowLeftIcon aria-hidden="true" />
+            Back to categories
           </Button>
 
-          <h2 className={styles.selectedCategoryName}>{selectedCategory.name}</h2>
+          <h2 className="text-lg font-semibold text-foreground">{selectedCategory.name}</h2>
 
-          {listError && <InlineError message={listError} />}
+          {listError && (
+            <p role="alert" className="text-sm text-destructive">
+              {listError}
+            </p>
+          )}
 
           <DataTable
             caption={`Nominees in ${selectedCategory.name}`}
-            colSpan={3}
-            isLoading={loading}
-            isEmpty={!loading && nominees.length === 0}
-            emptyMessage="No active nominees in this category."
-            head={
-              <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Actions</th>
-              </tr>
-            }
-          >
-            {nominees.map((nominee) => (
-              <NomineeRow key={nominee.id} nominee={nominee} onView={() => setSelectedId(nominee.id)} />
-            ))}
-          </DataTable>
+            columns={columns}
+            rows={nominees}
+            getRowId={(n) => String(n.id)}
+            loading={loading}
+            empty={<EmptyState message="No active nominees in this category." />}
+          />
 
-          {selectedId !== null && (
-            <NomineeDetailDialog
-              nomineeId={selectedId}
-              onClose={() => setSelectedId(null)}
-              onChanged={reloadNominees}
-            />
-          )}
+          <Sheet open={selectedId !== null} onOpenChange={(open) => !open && setSelectedId(null)}>
+            <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-4 sm:max-w-md">
+              {selectedId !== null && <NomineeDetail nomineeId={selectedId} onChanged={reloadNominees} />}
+            </SheetContent>
+          </Sheet>
         </>
       )}
     </div>
   )
 }
 
-function NomineeRow({ nominee, onView }: { nominee: NomineeSummary; onView: () => void }) {
-  const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(nominee.code)
-      setCopied(true)
-      showToast('Code copied.')
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      showToast('Could not copy the code.', 'error')
-    }
-  }
-
-  return (
-    <tr>
-      <td data-label="Code">
-        <span className={styles.codeBadge}>{nominee.code}</span>
-      </td>
-      <td data-label="Name">{nominee.full_name}</td>
-      <td data-label="Actions">
-        <div className="btn-group">
-          <Button variant="secondary" className="btn-sm" onClick={onView}>
-            View
-          </Button>
-          <Button variant="secondary" className="btn-sm" onClick={handleCopy}>
-            {copied ? 'Copied!' : 'Copy code'}
-          </Button>
-        </div>
-      </td>
-    </tr>
-  )
-}
-
-function NomineeDetailDialog({
-  nomineeId,
-  onClose,
-  onChanged,
-}: {
-  nomineeId: number
-  onClose: () => void
-  onChanged: () => void
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const previouslyFocused = useRef<HTMLElement | null>(null)
+function NomineeDetail({ nomineeId, onChanged }: { nomineeId: number; onChanged: () => void }) {
   const [nominee, setNominee] = useState<Nominee | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [saving, setSaving] = useState(false)
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false)
-  const { showToast } = useToast()
 
   function load() {
     setError(null)
@@ -180,25 +150,13 @@ function NomineeDetailDialog({
 
   useEffect(load, [nomineeId])
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    previouslyFocused.current = document.activeElement as HTMLElement | null
-    dialog.showModal()
-  }, [])
-
-  function handleClose() {
-    onClose()
-    previouslyFocused.current?.focus()
-  }
-
   async function handleSave() {
     setSaving(true)
     setError(null)
     try {
       const updated = await updateNominee(nomineeId, { full_name: fullName, phone })
       setNominee(updated)
-      showToast('Nominee updated.')
+      notify.success('Nominee updated.')
       onChanged()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to save changes.')
@@ -208,84 +166,77 @@ function NomineeDetailDialog({
   }
 
   async function handleDeactivate(reason?: string) {
-    setSaving(true)
-    setError(null)
-    try {
-      const updated = await deactivateNominee(nomineeId, reason ?? '')
-      setNominee(updated)
-      setShowDeactivateDialog(false)
-      showToast('Nominee deactivated.')
-      onChanged()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to deactivate.')
-    } finally {
-      setSaving(false)
-    }
+    const updated = await deactivateNominee(nomineeId, reason ?? '')
+    setNominee(updated)
+    setShowDeactivateDialog(false)
+    notify.success('Nominee deactivated.')
+    onChanged()
+  }
+
+  if (!nominee) {
+    return (
+      <>
+        <SheetHeader>
+          <SheetTitle>Nominee</SheetTitle>
+        </SheetHeader>
+        {error ? (
+          <p role="alert" className="px-4 text-sm text-destructive">
+            {error}
+          </p>
+        ) : (
+          <p className="px-4 text-sm text-muted-foreground">Loading…</p>
+        )}
+      </>
+    )
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.detailDialog}
-      aria-labelledby="nominee-detail-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        handleClose()
-      }}
-      onClose={handleClose}
-    >
-      {!nominee ? (
-        <>
-          <h2 id="nominee-detail-title">Nominee</h2>
-          {error ? <InlineError message={error} /> : <p className="page-message">Loading…</p>}
-        </>
-      ) : (
-        <>
-          <div className={styles.detailHeader}>
-            <h2 id="nominee-detail-title">
-              {nominee.code} — {nominee.full_name}
-            </h2>
-            <button type="button" className={styles.closeButton} onClick={handleClose} aria-label="Close">
-              ✕
-            </button>
-          </div>
+    <>
+      <SheetHeader>
+        <SheetTitle>
+          {nominee.code} — {nominee.full_name}
+        </SheetTitle>
+        <SheetDescription className="sr-only">Nominee details and edit form</SheetDescription>
+      </SheetHeader>
 
-          {error && <InlineError message={error} />}
+      <div className="flex flex-col gap-4 px-4 pb-4">
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
 
-          <FormField id="nominee_full_name" label="Full name">
-            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          </FormField>
-          <FormField id="nominee_phone" label="Phone">
-            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          </FormField>
-          <Button onClick={handleSave} loading={saving} loadingLabel="Saving">
-            Save changes
+        <FormField id="nominee_full_name" label="Full name">
+          <Input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        </FormField>
+        <FormField id="nominee_phone" label="Phone">
+          <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </FormField>
+        <Button onClick={handleSave} disabled={saving} className="self-start">
+          {saving ? 'Saving…' : 'Save changes'}
+        </Button>
+
+        {!nominee.is_active && (
+          <p className="text-sm text-muted-foreground">Deactivated: {nominee.deactivation_reason}</p>
+        )}
+
+        {nominee.is_active && (
+          <Button variant="destructive" onClick={() => setShowDeactivateDialog(true)} disabled={saving} className="self-start">
+            Deactivate
           </Button>
+        )}
 
-          {!nominee.is_active && <p className="page-note">Deactivated: {nominee.deactivation_reason}</p>}
-
-          {nominee.is_active && (
-            <div className={styles.deactivateSection}>
-              <Button variant="danger" onClick={() => setShowDeactivateDialog(true)} disabled={saving}>
-                Deactivate
-              </Button>
-            </div>
-          )}
-
-          <ConfirmDialog
-            open={showDeactivateDialog}
-            title="Deactivate nominee"
-            message={`Deactivate ${nominee.full_name}? They will be hidden from the public nominee list.`}
-            confirmLabel="Deactivate"
-            danger
-            requireReason
-            reasonLabel="Reason for deactivation"
-            busy={saving}
-            onConfirm={(reason) => handleDeactivate(reason)}
-            onCancel={() => setShowDeactivateDialog(false)}
-          />
-        </>
-      )}
-    </dialog>
+        <ConfirmDialog
+          open={showDeactivateDialog}
+          onOpenChange={setShowDeactivateDialog}
+          title="Deactivate nominee"
+          description={`Deactivate ${nominee.full_name}? They will be hidden from the public nominee list.`}
+          confirmLabel="Deactivate"
+          variant="destructive"
+          reasonLabel="Reason for deactivation"
+          onConfirm={handleDeactivate}
+        />
+      </div>
+    </>
   )
 }
