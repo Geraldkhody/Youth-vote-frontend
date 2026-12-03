@@ -260,6 +260,29 @@ Tailwind's equivalent takes over for that element.
   so the old system had no remaining callers (confirmed via
   `grep -rln "useToast|ToastProvider" src/pages src/App.tsx`).
 
+### Audit log (done)
+
+- Rebuilt on `DataTable`, the app `PageHeader`/`EmptyState`/`GmtTime`,
+  and the `ui` `Input`/`Button`. Filtering by action, newest-first
+  ordering, the expandable `<details>`/`<pre>` block for an entry's
+  details JSON, and stripping `password`/`password_hash` before
+  rendering are all unchanged. The timestamp switched from
+  `new Date(...).toLocaleString()` (the browser's local timezone) to
+  `GmtTime`, matching every other migrated page — this was a
+  pre-existing inconsistency with the project's GMT-only rule, not a
+  deliberate choice to preserve.
+- `AuditLogPage.module.css` deleted. No admin-users page exists in this
+  codebase (no such backend endpoints), so that half of this step is
+  skipped, as found in the initial gate inventory.
+- With every admin page now migrated, the legacy hand-built
+  `src/components/ui/{Accordion,Button,Card,FeatureCard,ImageCard,
+  Reveal,SectionHeader,StepCard}` were confirmed orphaned (no import
+  anywhere in `src`, via grep) and deleted entirely — `.tsx`, `.module.css`
+  and their tests (`Accordion.test.tsx`, `ImageCard.test.tsx`). They were
+  already unused by public pages after Phase 2; no admin page ends up
+  using them either, so nothing kept them alive. Test count dropped from
+  233 to 231 (those two components' own tests, not a behaviour loss).
+
 ### Edited tests
 
 - `NominationsPage.test.tsx`: the reject-dialog query changed from
@@ -306,18 +329,15 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/components/admin/EmptyState/EmptyState.module.css`
 - `src/components/admin/LoadingSkeleton/LoadingSkeleton.module.css`
 - `src/components/admin/PageHeader/PageHeader.module.css`
-- `src/components/ui/Accordion/Accordion.module.css` (legacy hand-built,
-  still used by admin pages — see the note below)
-- `src/components/ui/Button/Button.module.css` (ditto)
-- `src/components/ui/Card/Card.module.css` (ditto)
-- `src/components/ui/FeatureCard/FeatureCard.module.css` (ditto; now
-  admin-only, no public page uses it after Phase 2)
-- `src/components/ui/ImageCard/ImageCard.module.css` (ditto)
-- `src/components/ui/Reveal/Reveal.module.css` (ditto)
-- `src/components/ui/SectionHeader/SectionHeader.module.css` (ditto —
-  distinct from the new `src/components/app/SectionHeader`)
-- `src/components/ui/StepCard/StepCard.module.css` (ditto)
-- `src/pages/admin/AuditLogPage/AuditLogPage.module.css`
+
+All admin pages are now migrated (Phase 3 complete), and the legacy
+hand-built `src/components/ui/{Accordion,Button,Card,FeatureCard,
+ImageCard,Reveal,SectionHeader,StepCard}` — kept around through Phase 3
+in case an admin page still needed them — turned out to have no
+remaining callers anywhere and were deleted outright, `.module.css`
+included. Nothing left in the list above is admin-only; the four files
+remaining (`src/index.css`, `src/styles/tokens.css`, and the three
+`src/components/admin/*` ones) are Phase 4 work.
 
 Removed in Phase 2: `HeroIllustration.module.css`,
 `PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,
@@ -325,25 +345,21 @@ replaced by `src/components/app/DialCode`), `VotingBanner.module.css`,
 `HomePage.module.css`, `NominatePage.module.css`, `NomineesPage.module.css`
 (page deleted, replaced by `CategoriesPage` + `CategoryPage`, which are
 Tailwind-based and have no `.module.css`), `RankingsPage.module.css`,
-`ResultsPage.module.css`, `VotePage.module.css`. The admin-only legacy
-`src/components/ui/*` hand-built components (`Button`, `Card`, `Accordion`,
-`FeatureCard`, `ImageCard`, `Reveal`, `SectionHeader`, `StepCard`) are
-Phase 3 work; no public page imports them anymore after Phase 2.
+`ResultsPage.module.css`, `VotePage.module.css`.
+
+Removed in Phase 3: every admin page's own `.module.css`
+(`AdminLayout`, `LoginPage`, `VotingSettingsPage`, `TransactionsPage`,
+`TalliesPage`, `NominationsPage`, `NomineesPage`, `CategoriesPage`,
+`AuditLogPage`), the legacy `Toast.module.css` (component deleted,
+replaced by `notify`/sonner), and the legacy hand-built
+`src/components/ui/{Accordion,Button,Card,FeatureCard,ImageCard,Reveal,
+SectionHeader,StepCard}` (`.tsx` and `.module.css`, confirmed orphaned).
 
 Note: a `scripts/check-contrast.mjs` already existed before this migration,
 checking contrast for the legacy `tokens.css` brand palette. It's preserved
 as `scripts/check-contrast-legacy.mjs` (unchanged) — run it too when editing
 `tokens.css`. `scripts/check-contrast.mjs` now checks the new Fresh Green
 theme in `src/styles/theme.css` instead.
-
-Note: `src/components/ui/*` already held a set of hand-built, plain-CSS
-components (`Button`, `Card`, `Accordion`, `FeatureCard`, `ImageCard`,
-`Reveal`, `SectionHeader`, `StepCard`) before this migration started — these
-are unrelated to the new shadcn `Button` now also living in
-`src/components/ui/button.tsx` (lowercase filename, shadcn's convention).
-They coexist for now (different filenames, same directory); reconciling or
-renaming the legacy ones is Phase 1 work, done alongside rebuilding each one
-as a real shadcn-style component.
 
 ## Documented exceptions to "no one-off pixel sizes"
 
