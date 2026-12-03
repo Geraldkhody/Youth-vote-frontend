@@ -239,6 +239,27 @@ Tailwind's equivalent takes over for that element.
 - `NomineesPage.module.css` deleted. Added `NomineesPage.test.tsx` (there
   was no prior test for this page).
 
+### Categories (done)
+
+- Rebuilt on `DataTable`, the app `FormField`/`ConfirmDialog`/
+  `StatusBadge`, and `Card` for the add-category form. Listing every
+  category (including inactive ones), create/edit, guarded
+  deactivate/reactivate, and guarded delete, plus every exact
+  server-error message, are unchanged. Edit needs its own name/
+  code-letter/description fields, which the app `ConfirmDialog` has no
+  slot for (confirmed by its props: title/description/reasonLabel/
+  onConfirm, no children), so `EditCategoryDialog` is a plain `Dialog`
+  with its own Cancel/Save buttons and pending/error state — the same
+  pattern already used for Merge in Nominations review. Deactivate and
+  delete kept `ConfirmDialog` since they're plain confirmations.
+- `CategoriesPage.module.css` deleted. Added `CategoriesPage.test.tsx`
+  (there was no prior test for this page).
+- Also removed the legacy `ToastProvider`/`useToast`/`Toast.tsx` system
+  entirely (`src/components/admin/Toast/`): once Categories migrated,
+  every admin page used the app `notify`/`<Toaster />` (sonner) instead,
+  so the old system had no remaining callers (confirmed via
+  `grep -rln "useToast|ToastProvider" src/pages src/App.tsx`).
+
 ### Edited tests
 
 - `NominationsPage.test.tsx`: the reject-dialog query changed from
@@ -285,7 +306,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
 - `src/components/admin/EmptyState/EmptyState.module.css`
 - `src/components/admin/LoadingSkeleton/LoadingSkeleton.module.css`
 - `src/components/admin/PageHeader/PageHeader.module.css`
-- `src/components/admin/Toast/Toast.module.css`
 - `src/components/ui/Accordion/Accordion.module.css` (legacy hand-built,
   still used by admin pages — see the note below)
 - `src/components/ui/Button/Button.module.css` (ditto)
@@ -298,7 +318,6 @@ longer referenced by any page, public or admin). What's left after Phase 2:
   distinct from the new `src/components/app/SectionHeader`)
 - `src/components/ui/StepCard/StepCard.module.css` (ditto)
 - `src/pages/admin/AuditLogPage/AuditLogPage.module.css`
-- `src/pages/admin/CategoriesPage/CategoriesPage.module.css`
 
 Removed in Phase 2: `HeroIllustration.module.css`,
 `PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,

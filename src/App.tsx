@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
-import { ToastProvider } from './components/admin/Toast/Toast'
 import { PublicLayout } from './components/PublicLayout/PublicLayout'
 import { HomePage } from './pages/HomePage/HomePage'
 
@@ -92,160 +91,158 @@ function AdminRoute({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <AuthProvider>
-      <ToastProvider>
-        <Routes>
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route
-              path="/nominate"
-              element={
-                <Suspense fallback={null}>
-                  <NominatePage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/categories"
-              element={
-                <Suspense fallback={null}>
-                  <CategoriesPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/categories/:id"
-              element={
-                <Suspense fallback={null}>
-                  <CategoryPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/vote"
-              element={
-                <Suspense fallback={null}>
-                  <VotePage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/results"
-              element={
-                <Suspense fallback={null}>
-                  <ResultsPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/rankings"
-              element={
-                <Suspense fallback={null}>
-                  <RankingsPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/faq"
-              element={
-                <Suspense fallback={null}>
-                  <FaqPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/contact"
-              element={
-                <Suspense fallback={null}>
-                  <ContactPage />
-                </Suspense>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Route>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />
           <Route
-            path="/admin/login"
+            path="/nominate"
             element={
               <Suspense fallback={null}>
-                <LoginPage />
+                <NominatePage />
               </Suspense>
             }
           />
           <Route
-            path="/admin/nominations"
+            path="/categories"
             element={
-              <AdminRoute>
-                <NominationsPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <CategoriesPage />
+              </Suspense>
             }
           />
           <Route
-            path="/admin/nominees"
+            path="/categories/:id"
             element={
-              <AdminRoute>
-                <AdminNomineesPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <CategoryPage />
+              </Suspense>
             }
           />
           <Route
-            path="/admin/categories"
+            path="/vote"
             element={
-              <AdminRoute>
-                <AdminCategoriesPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <VotePage />
+              </Suspense>
             }
           />
           <Route
-            path="/admin/audit-log"
+            path="/results"
             element={
-              <AdminRoute>
-                <AuditLogPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <ResultsPage />
+              </Suspense>
             }
           />
           <Route
-            path="/admin/voting"
+            path="/rankings"
             element={
-              <AdminRoute>
-                <VotingSettingsPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <RankingsPage />
+              </Suspense>
             }
           />
           <Route
-            path="/admin/transactions"
+            path="/faq"
             element={
-              <AdminRoute>
-                <TransactionsPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <FaqPage />
+              </Suspense>
             }
           />
           <Route
-            path="/admin/tallies"
+            path="/contact"
             element={
-              <AdminRoute>
-                <TalliesPage />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <ContactPage />
+              </Suspense>
             }
           />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route
+          path="/admin/login"
+          element={
+            <Suspense fallback={null}>
+              <LoginPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/nominations"
+          element={
+            <AdminRoute>
+              <NominationsPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/nominees"
+          element={
+            <AdminRoute>
+              <AdminNomineesPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/categories"
+          element={
+            <AdminRoute>
+              <AdminCategoriesPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/audit-log"
+          element={
+            <AdminRoute>
+              <AuditLogPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/voting"
+          element={
+            <AdminRoute>
+              <VotingSettingsPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/transactions"
+          element={
+            <AdminRoute>
+              <TransactionsPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/tallies"
+          element={
+            <AdminRoute>
+              <TalliesPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/*"
+          element={
+            <AdminRoute>
+              <AdminNotFound />
+            </AdminRoute>
+          }
+        />
+        {import.meta.env.DEV && StyleGuidePage && (
           <Route
-            path="/admin/*"
+            path="/dev/style-guide"
             element={
-              <AdminRoute>
-                <AdminNotFound />
-              </AdminRoute>
+              <Suspense fallback={null}>
+                <StyleGuidePage />
+              </Suspense>
             }
           />
-          {import.meta.env.DEV && StyleGuidePage && (
-            <Route
-              path="/dev/style-guide"
-              element={
-                <Suspense fallback={null}>
-                  <StyleGuidePage />
-                </Suspense>
-              }
-            />
-          )}
-        </Routes>
-      </ToastProvider>
+        )}
+      </Routes>
     </AuthProvider>
   )
 }
