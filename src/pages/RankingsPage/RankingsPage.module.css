@@ -73,6 +73,12 @@
   margin: 0 0 var(--space-4);
 }
 
+.countsNote {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 var(--space-4);
+}
+
 /* --- Category cards --- */
 
 .categoryList {
@@ -182,6 +188,62 @@
   background: var(--brand-light);
 }
 
+.highlightRow {
+  animation: rowHighlight 1.5s ease-out;
+}
+
+@keyframes rowHighlight {
+  0% {
+    background: var(--warning-bg);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* Votes + code share one wrapping group so the row's column count never
+   changes depending on whether counts are shown -- on a narrow screen the
+   votes figure simply wraps onto its own line above the code, instead of
+   fighting it for space. */
+.metaGroup {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  flex-shrink: 0;
+}
+
+.votesCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.votesNumber {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.voteBarTrack {
+  display: inline-block;
+  width: 48px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.voteBarFill {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  border-radius: var(--radius-pill);
+}
+
 /* --- Rank badge --- */
 
 .rankWrap {
@@ -242,10 +304,73 @@
 }
 
 .name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   color: var(--ink);
   font-weight: 600;
   min-width: 0;
   overflow-wrap: break-word;
+}
+
+/* --- Standing bar: shows how close a nominee is to the category leader,
+   without ever revealing a vote count or percentage. The label is real
+   text so the meaning survives for anyone who can't see colour or length. --- */
+
+.standingCell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+
+.standingBarTrack {
+  display: inline-block;
+  width: 64px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.standingBarFill {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  border-radius: var(--radius-pill);
+}
+
+.standingBarAnimated {
+  transition: width 300ms ease;
+}
+
+.standingLabel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 120px;
+}
+
+.standingLegend {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 var(--space-4);
+}
+
+.notReadyNote {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  margin: 0 0 var(--space-3);
+}
+
+@media (max-width: 360px) {
+  .standingLabel {
+    flex-basis: 100%;
+    min-width: 0;
+  }
 }
 
 .codeGroup {

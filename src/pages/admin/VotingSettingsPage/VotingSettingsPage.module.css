@@ -53,11 +53,37 @@
   margin: var(--space-3) 0 0;
 }
 
+.rankingsSwitchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
 .rankingsSwitchLabel {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   font-weight: 600;
+}
+
+.rankingsSwitchState {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.rankingsHint {
+  color: var(--color-warning-text);
+  font-size: 0.85rem;
+  margin: var(--space-2) 0 0;
+}
+
+.rankingsHelperText {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  margin: var(--space-1) 0 0;
 }
 
 .changeList {

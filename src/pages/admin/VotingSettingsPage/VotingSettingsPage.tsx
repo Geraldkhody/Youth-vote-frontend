@@ -203,6 +203,42 @@ export function VotingSettingsPage() {
     }
   }
 
+  const [showEnableCountsDialog, setShowEnableCountsDialog] = useState(false)
+  const [showDisableCountsDialog, setShowDisableCountsDialog] = useState(false)
+
+  async function handleSetShowCounts(showCounts: boolean) {
+    setRankingsBusy(true)
+    try {
+      await updateRankingSettings({ rankings_show_counts: showCounts })
+      setShowEnableCountsDialog(false)
+      setShowDisableCountsDialog(false)
+      showToast(showCounts ? 'Vote counts are now shown on the public rankings.' : 'Vote counts are now hidden from the public rankings.')
+      reloadRankingSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to update ranking settings.', 'error')
+    } finally {
+      setRankingsBusy(false)
+    }
+  }
+
+  const [showEnableLevelsDialog, setShowEnableLevelsDialog] = useState(false)
+  const [showDisableLevelsDialog, setShowDisableLevelsDialog] = useState(false)
+
+  async function handleSetShowLevels(showLevels: boolean) {
+    setRankingsBusy(true)
+    try {
+      await updateRankingSettings({ rankings_show_levels: showLevels })
+      setShowEnableLevelsDialog(false)
+      setShowDisableLevelsDialog(false)
+      showToast(showLevels ? 'Standing bars are now shown on the public rankings.' : 'Standing bars are now hidden from the public rankings.')
+      reloadRankingSettings()
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to update ranking settings.', 'error')
+    } finally {
+      setRankingsBusy(false)
+    }
+  }
+
   function reload() {
     setSettingsLoading(true)
     setSettingsError(null)
@@ -453,17 +489,63 @@ export function VotingSettingsPage() {
       {!rankingSettingsLoading && rankingSettings && (
         <div className={`card ${styles.pauseCard}`}>
           <h2>Live rankings</h2>
-          <label className={styles.rankingsSwitchLabel}>
-            <input
-              type="checkbox"
-              checked={rankingSettings.rankings_visible}
-              disabled={rankingsBusy}
-              onChange={(e) =>
-                e.target.checked ? setShowShowRankingsDialog(true) : setShowHideRankingsDialog(true)
-              }
-            />
-            Show live rankings to the public
-          </label>
+          <div className={styles.rankingsSwitchRow}>
+            <label className={styles.rankingsSwitchLabel}>
+              <input
+                type="checkbox"
+                checked={rankingSettings.rankings_visible}
+                disabled={rankingsBusy}
+                onChange={(e) =>
+                  e.target.checked ? setShowShowRankingsDialog(true) : setShowHideRankingsDialog(true)
+                }
+              />
+              Show live rankings to the public
+            </label>
+            <span className={styles.rankingsSwitchState}>{rankingSettings.rankings_visible ? 'On' : 'Off'}</span>
+          </div>
+
+          <div className={styles.rankingsSwitchRow}>
+            <label className={styles.rankingsSwitchLabel}>
+              <input
+                type="checkbox"
+                checked={rankingSettings.rankings_show_counts}
+                disabled={rankingsBusy}
+                onChange={(e) =>
+                  e.target.checked ? setShowEnableCountsDialog(true) : setShowDisableCountsDialog(true)
+                }
+              />
+              Show vote counts on public rankings
+            </label>
+            <span className={styles.rankingsSwitchState}>{rankingSettings.rankings_show_counts ? 'On' : 'Off'}</span>
+          </div>
+          {!rankingSettings.rankings_visible && (
+            <p className={styles.rankingsHint}>Counts have no effect while rankings are hidden.</p>
+          )}
+
+          <div className={styles.rankingsSwitchRow}>
+            <label className={styles.rankingsSwitchLabel}>
+              <input
+                type="checkbox"
+                checked={rankingSettings.rankings_show_levels}
+                disabled={rankingsBusy}
+                onChange={(e) =>
+                  e.target.checked ? setShowEnableLevelsDialog(true) : setShowDisableLevelsDialog(true)
+                }
+              />
+              Show standing bars (no vote counts)
+            </label>
+            <span className={styles.rankingsSwitchState}>{rankingSettings.rankings_show_levels ? 'On' : 'Off'}</span>
+          </div>
+          <p className={styles.rankingsHelperText}>
+            Nominees see how close they are to the leader, but no vote numbers. Bars move in steps and appear once a
+            category leader has enough votes.
+          </p>
+          {rankingSettings.rankings_show_counts && (
+            <p className={styles.rankingsHint}>While vote counts are on, exact bars are shown instead.</p>
+          )}
+          {!rankingSettings.rankings_visible && (
+            <p className={styles.rankingsHint}>Standing bars have no effect while rankings are hidden.</p>
+          )}
         </div>
       )}
 
@@ -543,6 +625,48 @@ export function VotingSettingsPage() {
         busy={rankingsBusy}
         onConfirm={() => handleSetRankingsVisible(true)}
         onCancel={() => setShowShowRankingsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showEnableCountsDialog}
+        title="Show vote counts"
+        message="The public will see how many votes each nominee has. Counts update every few minutes."
+        confirmLabel="Show counts"
+        busy={rankingsBusy}
+        onConfirm={() => handleSetShowCounts(true)}
+        onCancel={() => setShowEnableCountsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showDisableCountsDialog}
+        title="Hide vote counts"
+        message="Counts disappear from the public page within about a minute."
+        confirmLabel="Hide counts"
+        danger
+        busy={rankingsBusy}
+        onConfirm={() => handleSetShowCounts(false)}
+        onCancel={() => setShowDisableCountsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showEnableLevelsDialog}
+        title="Show standing bars"
+        message="The public will see how close each nominee is to the leader. This reveals relative positions, not vote numbers."
+        confirmLabel="Show standing bars"
+        busy={rankingsBusy}
+        onConfirm={() => handleSetShowLevels(true)}
+        onCancel={() => setShowEnableLevelsDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={showDisableLevelsDialog}
+        title="Hide standing bars"
+        message="Standing bars disappear from the public page within about a minute."
+        confirmLabel="Hide standing bars"
+        danger
+        busy={rankingsBusy}
+        onConfirm={() => handleSetShowLevels(false)}
+        onCancel={() => setShowDisableLevelsDialog(false)}
       />
     </div>
   )

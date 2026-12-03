@@ -6,8 +6,11 @@ import { VotingBanner } from '../../components/VotingBanner/VotingBanner'
 import { Card } from '../../components/ui/Card/Card'
 import { Button } from '../../components/ui/Button/Button'
 import { formatGmt } from '../../utils/formatDateTime'
-import type { RankingCategory, RankingNominee } from '../../api/client'
+import type { RankingCategory, RankingNominee, RankingsResponse } from '../../api/client'
 import styles from './RankingsPage.module.css'
+
+const HIGHLIGHT_MS = 1_500
+const NUMBER_FORMAT = new Intl.NumberFormat('en-US')
 
 function initialsFor(fullName: string): string {
   const words = fullName.trim().split(/\s+/)
@@ -52,6 +55,21 @@ function highlight(text: string, query: string): ReactNode {
   )
 }
 
+// Every nominee code -> its vote count, for every nominee the server
+// actually sent a "votes" field for. Used only to diff between refreshes
+// for the row-changed highlight -- never to compute or display a count
+// the server didn't send.
+function votesByCode(data: RankingsResponse | null): Map<string, number> | null {
+  if (!data?.visible || !data.show_counts) return null
+  const map = new Map<string, number>()
+  for (const category of data.categories) {
+    for (const nominee of category.nominees) {
+      if (nominee.votes !== undefined) map.set(nominee.code, nominee.votes)
+    }
+  }
+  return map
+}
+
 function RankBadge({ rank, tied }: { rank: number; tied: boolean }) {
   const medal = rank === 1 ? styles.gold : rank === 2 ? styles.silver : rank === 3 ? styles.bronze : ''
   return (
@@ -85,17 +103,103 @@ function CopyCodeButton({ code }: { code: string }) {
   )
 }
 
-function NomineeRow({ nominee, tied, query }: { nominee: RankingNominee; tied: boolean; query: string }) {
+// Decorative only: width is this nominee's share of the category's highest
+// vote count. Never shown without the number alongside it.
+function VoteBar({ votes, maxVotes }: { votes: number; maxVotes: number }) {
+  const percent = maxVotes > 0 ? Math.round((votes / maxVotes) * 100) : 0
   return (
-    <li className={styles.nomineeRow}>
+    <span className={styles.voteBarTrack} aria-hidden="true">
+      <span className={styles.voteBarFill} style={{ width: `${percent}%` }} />
+    </span>
+  )
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+// Text labels carry the meaning for a standing bar -- the bar itself is
+// aria-hidden. Never the level number or a percentage, only these fixed
+// phrases, so the page can't be made to leak a vote count through wording.
+function labelForLevel(level: number): string {
+  if (level >= 20) return 'Leading'
+  if (level >= 17) return 'Very close to the leader'
+  if (level >= 12) return 'Close behind'
+  if (level >= 6) return 'Behind'
+  return 'Far behind'
+}
+
+// Decorative only: width is level/20, in fixed steps from the server --
+// never an exact ratio, and never a number rendered as text, title or
+// aria-label. The label beside it carries the meaning for assistive tech.
+function StandingBar({ level }: { level: number }) {
+  const percent = (level / 20) * 100
+  const animated = !prefersReducedMotion()
+  return (
+    <span className={styles.standingCell}>
+      <span className={styles.standingBarTrack} aria-hidden="true">
+        <span
+          className={`${styles.standingBarFill} ${animated ? styles.standingBarAnimated : ''}`}
+          style={{ width: `${percent}%` }}
+        />
+      </span>
+      <span className={styles.standingLabel}>{labelForLevel(level)}</span>
+    </span>
+  )
+}
+
+function NomineeRow({
+  nominee,
+  tied,
+  query,
+  showCounts,
+  showLevels,
+  categoryLevelsReady,
+  maxVotes,
+  highlighted,
+}: {
+  nominee: RankingNominee
+  tied: boolean
+  query: string
+  showCounts: boolean
+  showLevels: boolean
+  categoryLevelsReady: boolean
+  maxVotes: number
+  highlighted: boolean
+}) {
+  // The server is the only source of truth for whether a count exists --
+  // a nominee missing "votes" shows no count even when show_counts is true.
+  const hasVotes = showCounts && nominee.votes !== undefined
+  // An exact count always wins -- a nominee with "votes" keeps its exact
+  // bar and number and never also gets a standing bar.
+  const hasStandingBar = !hasVotes && showLevels && categoryLevelsReady && nominee.level !== undefined
+
+  return (
+    <li
+      className={`${styles.nomineeRow} ${highlighted ? styles.highlightRow : ''}`}
+      data-highlighted={highlighted || undefined}
+    >
       <RankBadge rank={nominee.rank} tied={tied} />
       <span className={styles.initials} aria-hidden="true">
         {initialsFor(nominee.full_name)}
       </span>
-      <span className={styles.name}>{highlight(nominee.full_name, query)}</span>
-      <span className={styles.codeGroup}>
-        <span className={styles.codePill}>{highlight(nominee.code, query)}</span>
-        <CopyCodeButton code={nominee.code} />
+      <span className={styles.name}>
+        {highlight(nominee.full_name, query)}
+        {hasStandingBar && <StandingBar level={nominee.level!} />}
+      </span>
+      <span className={styles.metaGroup}>
+        {hasVotes && (
+          <span className={styles.votesCell}>
+            <span className={styles.votesNumber}>
+              {NUMBER_FORMAT.format(nominee.votes!)} {nominee.votes === 1 ? 'vote' : 'votes'}
+            </span>
+            <VoteBar votes={nominee.votes!} maxVotes={maxVotes} />
+          </span>
+        )}
+        <span className={styles.codeGroup}>
+          <span className={styles.codePill}>{highlight(nominee.code, query)}</span>
+          <CopyCodeButton code={nominee.code} />
+        </span>
       </span>
     </li>
   )
@@ -105,17 +209,25 @@ function CategoryCard({
   category,
   open,
   query,
+  showCounts,
+  showLevels,
+  highlightedCodes,
   onToggle,
 }: {
   category: RankingCategory
   open: boolean
   query: string
+  showCounts: boolean
+  showLevels: boolean
+  highlightedCodes: Set<string>
   onToggle: () => void
 }) {
   const ties = tiedRanks(category)
   const buttonId = `category-button-${category.id}`
   const panelId = `category-panel-${category.id}`
   const count = category.nominees.length
+  const maxVotes = Math.max(0, ...category.nominees.map((nominee) => nominee.votes ?? 0))
+  const categoryLevelsReady = category.levels_ready ?? false
 
   return (
     <div className={styles.card} id={`category-${category.id}`}>
@@ -145,12 +257,25 @@ function CategoryCard({
         className={`${styles.panel} ${open ? styles.panelOpen : ''}`}
       >
         <div className={styles.panelInner}>
+          {showLevels && !categoryLevelsReady && (
+            <p className={styles.notReadyNote}>Standing bars appear once voting is under way.</p>
+          )}
           {count === 0 ? (
             <p className="page-message">No nominees yet.</p>
           ) : (
             <ol className={styles.nomineeList}>
               {category.nominees.map((nominee) => (
-                <NomineeRow key={nominee.code} nominee={nominee} tied={ties.has(nominee.rank)} query={query} />
+                <NomineeRow
+                  key={nominee.code}
+                  nominee={nominee}
+                  tied={ties.has(nominee.rank)}
+                  query={query}
+                  showCounts={showCounts}
+                  showLevels={showLevels}
+                  categoryLevelsReady={categoryLevelsReady}
+                  maxVotes={maxVotes}
+                  highlighted={highlightedCodes.has(nominee.code)}
+                />
               ))}
             </ol>
           )}
@@ -179,6 +304,43 @@ export function RankingsPage() {
   const appliedHash = useRef(false)
 
   const categories = useMemo(() => (data?.visible ? data.categories : []), [data])
+  const showCounts = data?.visible ? data.show_counts : false
+  const showLevels = data?.visible ? data.show_levels : false
+
+  // Highlights a nominee's row for 1.5s when its vote count changes
+  // between refreshes. Comparing against the PREVIOUS render's counts
+  // (not recomputing anything) -- never a reason to show a number the
+  // server didn't send.
+  const previousVotesRef = useRef<Map<string, number> | null>(null)
+  const [highlightedCodes, setHighlightedCodes] = useState<Set<string>>(new Set())
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const nextVotes = votesByCode(data)
+    const previousVotes = previousVotesRef.current
+    previousVotesRef.current = nextVotes
+
+    if (!nextVotes || !previousVotes) return
+
+    // The CSS animation is already a no-op under reduced motion (the
+    // project's global rule zeroes every animation/transition duration),
+    // but skipping the state change entirely here means a reduced-motion
+    // visitor never gets a changed `data-highlighted` row at all.
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) return
+
+    const changed = new Set<string>()
+    for (const [code, votes] of nextVotes) {
+      const before = previousVotes.get(code)
+      if (before !== undefined && before !== votes) changed.add(code)
+    }
+    if (changed.size > 0) {
+      setHighlightedCodes(changed)
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current)
+      highlightTimeoutRef.current = setTimeout(() => setHighlightedCodes(new Set()), HIGHLIGHT_MS)
+    }
+  }, [data])
 
   // Deep link: #category-<id> in the URL opens and scrolls to that
   // category once, on the first render that has data. Runs only once --
@@ -279,6 +441,14 @@ export function RankingsPage() {
               </div>
               <span className={styles.updatedAt}>Updated at {formatGmt(data.generated_at)}</span>
             </div>
+            {showCounts && (
+              <p className={styles.countsNote}>Vote counts are live and unofficial until the results are announced.</p>
+            )}
+            {showLevels && (
+              <p className={styles.standingLegend}>
+                Bars show how close each nominee is to the leader. A full bar is the leader.
+              </p>
+            )}
             {refreshFailed && <p className={styles.refreshNote}>Could not refresh. Showing the last update.</p>}
 
             <div className="field">
@@ -304,6 +474,9 @@ export function RankingsPage() {
                     category={category}
                     open={isOpen(category.id)}
                     query={isSearching ? trimmedQuery : ''}
+                    showCounts={showCounts}
+                    showLevels={showLevels}
+                    highlightedCodes={highlightedCodes}
                     onToggle={() => toggleCategory(category.id)}
                   />
                 ))}

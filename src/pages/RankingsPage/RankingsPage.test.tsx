@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
@@ -275,8 +275,8 @@ describe('RankingsPage', () => {
     }
   })
 
-  it('shows no digits anywhere except ranks, codes, nominee counts and the updated time', async () => {
-    mockedGetRankings.mockResolvedValue({ visible: true, generated_at: '2026-11-30T12:00:00Z', categories: TWO_CATEGORIES })
+  it('shows no digits anywhere except ranks, codes, nominee counts and the updated time, with show_counts false and no votes fields', async () => {
+    mockedGetRankings.mockResolvedValue({ visible: true, generated_at: '2026-11-30T12:00:00Z', show_counts: false, categories: TWO_CATEGORIES })
     const user = userEvent.setup()
     renderPage()
 
@@ -299,5 +299,407 @@ describe('RankingsPage', () => {
       countDigits('1')
 
     expect(countDigits(text)).toBe(allowedDigits)
+  })
+
+  it('shows each nominee\'s server-sent vote count, formatted, with the right singular/plural label, including zero', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          nominees: [
+            { rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 1240 },
+            { rank: 2, code: 'A11', full_name: 'John Smith', votes: 0 },
+            { rank: 3, code: 'A12', full_name: 'Sam Lee', votes: 1 },
+          ],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    expect(screen.getByText('1,240 votes')).toBeInTheDocument()
+    expect(screen.getByText('0 votes')).toBeInTheDocument()
+    expect(screen.getByText('1 vote')).toBeInTheDocument()
+    expect(screen.getByText(/vote counts are live and unofficial/i)).toBeInTheDocument()
+  })
+
+  it('never replaces the vote number with the proportional bar', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: true,
+      categories: [{ id: 1, name: 'Cat A', nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 1240 }] }],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    const votesNumber = await screen.findByText('1,240 votes')
+    expect(votesNumber).toBeInTheDocument()
+    // The number and the decorative bar are siblings inside the same cell --
+    // the bar is additional, never a replacement.
+    expect(votesNumber.parentElement?.children.length).toBe(2)
+  })
+
+  it('never shows a count for a nominee the server did not send one for, even when show_counts is true', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          nominees: [
+            { rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 5 },
+            { rank: 2, code: 'A11', full_name: 'John Smith' },
+          ],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    expect(await screen.findByText('5 votes')).toBeInTheDocument()
+    const johnRow = screen.getByText('John Smith').closest('li') as HTMLElement
+    expect(within(johnRow).queryByText(/vote/)).not.toBeInTheDocument()
+  })
+
+  it('removes the numbers after a refresh turns show_counts off, keeping open categories open', async () => {
+    mockedGetRankings.mockResolvedValueOnce({
+      visible: true,
+      generated_at: 'T1',
+      show_counts: true,
+      categories: [{ id: 1, name: 'Cat A', nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 5 }] }],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    const buttonA = await screen.findByRole('button', { name: /cat a/i })
+    await user.click(buttonA)
+    expect(await screen.findByText('5 votes')).toBeInTheDocument()
+
+    mockedGetRankings.mockResolvedValueOnce({
+      visible: true,
+      generated_at: 'T2',
+      show_counts: false,
+      categories: [{ id: 1, name: 'Cat A', nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe' }] }],
+    })
+    await user.click(screen.getByRole('button', { name: /^refresh$/i }))
+
+    await waitFor(() => expect(screen.queryByText('5 votes')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /cat a/i })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('highlights a row whose vote count changed since the last refresh, leaving unchanged rows alone', async () => {
+    mockedGetRankings.mockResolvedValueOnce({
+      visible: true,
+      generated_at: 'T1',
+      show_counts: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          nominees: [
+            { rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 5 },
+            { rank: 2, code: 'A11', full_name: 'John Smith', votes: 3 },
+          ],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+    await screen.findByText('5 votes')
+
+    mockedGetRankings.mockResolvedValueOnce({
+      visible: true,
+      generated_at: 'T2',
+      show_counts: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          nominees: [
+            { rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 6 },
+            { rank: 2, code: 'A11', full_name: 'John Smith', votes: 3 },
+          ],
+        },
+      ],
+    })
+    await user.click(screen.getByRole('button', { name: /^refresh$/i }))
+    await screen.findByText('6 votes')
+
+    const changedRow = screen.getByText('Jane Doe').closest('li')
+    expect(changedRow).toHaveAttribute('data-highlighted', 'true')
+    const unchangedRow = screen.getByText('John Smith').closest('li')
+    expect(unchangedRow).not.toHaveAttribute('data-highlighted')
+  })
+
+  it('does not highlight a changed row under prefers-reduced-motion', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('prefers-reduced-motion'),
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+
+    try {
+      mockedGetRankings.mockResolvedValueOnce({
+        visible: true,
+        generated_at: 'T1',
+        show_counts: true,
+        categories: [{ id: 1, name: 'Cat A', nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 5 }] }],
+      })
+      const user = userEvent.setup()
+      renderPage()
+      await user.click(await screen.findByRole('button', { name: /cat a/i }))
+      await screen.findByText('5 votes')
+
+      mockedGetRankings.mockResolvedValueOnce({
+        visible: true,
+        generated_at: 'T2',
+        show_counts: true,
+        categories: [{ id: 1, name: 'Cat A', nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 6 }] }],
+      })
+      await user.click(screen.getByRole('button', { name: /^refresh$/i }))
+      await screen.findByText('6 votes')
+
+      const row = screen.getByText('Jane Doe').closest('li')
+      expect(row).not.toHaveAttribute('data-highlighted')
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
+  })
+
+  it('renders no standing bar, label or legend when show_levels is false', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: false,
+      show_levels: false,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          levels_ready: true,
+          nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', level: 20 }],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    expect(screen.queryByText(/leading/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/bars show how close/i)).not.toBeInTheDocument()
+  })
+
+  it('draws a standing bar with the right width fraction and label for each level band', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: false,
+      show_levels: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          levels_ready: true,
+          nominees: [
+            { rank: 1, code: 'A10', full_name: 'Leader', level: 20 },
+            { rank: 2, code: 'A11', full_name: 'VeryClose', level: 17 },
+            { rank: 3, code: 'A12', full_name: 'CloseBehind', level: 12 },
+            { rank: 4, code: 'A13', full_name: 'SlightlyBehind', level: 6 },
+            { rank: 5, code: 'A14', full_name: 'FarBehindNominee', level: 0 },
+          ],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    expect(screen.getByText('Bars show how close each nominee is to the leader. A full bar is the leader.')).toBeInTheDocument()
+
+    const expectations: [string, string, string][] = [
+      ['Leader', 'Leading', '100%'],
+      ['VeryClose', 'Very close to the leader', '85%'],
+      ['CloseBehind', 'Close behind', '60%'],
+      ['SlightlyBehind', 'Behind', '30%'],
+      ['FarBehindNominee', 'Far behind', '0%'],
+    ]
+    for (const [name, label, width] of expectations) {
+      const row = screen.getByText(name).closest('li') as HTMLElement
+      expect(within(row).getByText(label)).toBeInTheDocument()
+      const fill = row.querySelector('[aria-hidden="true"] > span') as HTMLElement
+      expect(fill.style.width).toBe(width)
+    }
+  })
+
+  it('never renders the level number or a percentage as text, title or aria-label', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: false,
+      show_levels: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          levels_ready: true,
+          nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', level: 17 }],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    const row = screen.getByText('Jane Doe').closest('li') as HTMLElement
+    expect(row.textContent).not.toMatch(/17/)
+    expect(row.textContent).not.toMatch(/%/)
+    expect(row.querySelectorAll('[title]')).toHaveLength(0)
+    for (const el of row.querySelectorAll('[aria-label]')) {
+      expect(el.getAttribute('aria-label')).not.toMatch(/17|%/)
+    }
+  })
+
+  it('draws no bar for a nominee without a level, and shows the not-ready message with no bars when the category is not ready', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: false,
+      show_levels: true,
+      categories: [
+        { id: 1, name: 'Cat A', levels_ready: true, nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe' }] },
+        {
+          id: 2,
+          name: 'Cat B',
+          levels_ready: false,
+          nominees: [{ rank: 1, code: 'B10', full_name: 'Sam Lee' }],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+    await user.click(screen.getByRole('button', { name: /cat b/i }))
+
+    expect(screen.getByText('Jane Doe').closest('li')?.querySelector('.standingLabel, [class*="standingLabel"]')).toBeNull()
+    expect(screen.getByText(/standing bars appear once voting is under way/i)).toBeInTheDocument()
+    expect(screen.getByText('Sam Lee').closest('li')?.querySelector('[class*="standingLabel"]')).toBeNull()
+  })
+
+  it('keeps the exact bar and number for a nominee with votes, and draws no standing bar for it', async () => {
+    mockedGetRankings.mockResolvedValue({
+      visible: true,
+      generated_at: '2026-11-30T12:00:00Z',
+      show_counts: true,
+      show_levels: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          levels_ready: true,
+          nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', votes: 5, level: 20 }],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+    expect(await screen.findByText('5 votes')).toBeInTheDocument()
+    expect(screen.queryByText(/leading/i)).not.toBeInTheDocument()
+  })
+
+  it('removes standing bars and labels after a refresh turns show_levels off, keeping open categories open', async () => {
+    mockedGetRankings.mockResolvedValueOnce({
+      visible: true,
+      generated_at: 'T1',
+      show_counts: false,
+      show_levels: true,
+      categories: [
+        {
+          id: 1,
+          name: 'Cat A',
+          levels_ready: true,
+          nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', level: 20 }],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    const buttonA = await screen.findByRole('button', { name: /cat a/i })
+    await user.click(buttonA)
+    expect(await screen.findByText('Leading')).toBeInTheDocument()
+
+    mockedGetRankings.mockResolvedValueOnce({
+      visible: true,
+      generated_at: 'T2',
+      show_counts: false,
+      show_levels: false,
+      categories: [{ id: 1, name: 'Cat A', nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe' }] }],
+    })
+    await user.click(screen.getByRole('button', { name: /^refresh$/i }))
+
+    await waitFor(() => expect(screen.queryByText('Leading')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /cat a/i })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('applies no animation class to the standing bar fill under reduced motion', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('prefers-reduced-motion'),
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+
+    try {
+      mockedGetRankings.mockResolvedValue({
+        visible: true,
+        generated_at: '2026-11-30T12:00:00Z',
+        show_counts: false,
+        show_levels: true,
+        categories: [
+          {
+            id: 1,
+            name: 'Cat A',
+            levels_ready: true,
+            nominees: [{ rank: 1, code: 'A10', full_name: 'Jane Doe', level: 20 }],
+          },
+        ],
+      })
+      const user = userEvent.setup()
+      renderPage()
+      await user.click(await screen.findByRole('button', { name: /cat a/i }))
+
+      const fill = (await screen.findByText('Jane Doe')).closest('li')!.querySelector('[aria-hidden="true"] > span') as HTMLElement
+      expect(fill.className).not.toMatch(/animated/i)
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
   })
 })

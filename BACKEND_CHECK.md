@@ -154,3 +154,99 @@ for bad input.
   through the existing `formatGmt()` helper, which forces `timeZone: "UTC"`
   and labels it "GMT" — the same pattern used everywhere else in this
   codebase for backend timestamps.
+
+## Vote counts on public rankings (verified 2026-12-01)
+
+Step 0 verification for adding vote counts to `/rankings`, gated by a new admin switch. No backend files were changed.
+
+### Method
+
+Read the backend source directly (authoritative for the exact field names/types):
+- `backend/app/routes/rankings.py`
+- `backend/app/services/rankings.py` (`build_public_categories`)
+- `backend/app/models/voting_settings.py` (`rankings_show_counts` column, default `False`)
+
+Did not re-run the live dev server this time: the migration for `rankings_show_counts`
+(`migrations/versions/b1c2d3e4f5a6_add_rankings_show_counts.py`) exists but, like the
+nominations-closing migration noted earlier in this file, has not been applied to the
+local dev database, and running `flask db upgrade` against it is a database change this
+session's permissions don't allow unsupervised. The route code itself is a small, explicit
+`jsonify(...)` with no hidden branching, so source-reading is sufficient here.
+
+### Confirmed response shapes
+
+**`GET /api/rankings`** (public) — unchanged envelope, with two additions:
+- Hidden: `{"visible": false, "message": "..."}` (unchanged).
+- Visible: `{"visible": true, "generated_at": "...", "show_counts": bool, "categories": [{"id", "name", "nominees": [{"rank", "code", "full_name", "votes"?}]}]}`.
+  - `show_counts` is always present once visible, reflecting the CURRENT `rankings_show_counts` setting (re-read on every request, not cached).
+  - Each nominee's `"votes"` key is present **only** when `show_counts` is `true` — stripped server-side (`build_public_categories`) when `false`, so the frontend must branch on the presence of the key, not assume it.
+
+**`GET`/`PATCH /api/admin/ranking-settings`** (admin) — now `{"rankings_visible": bool, "rankings_show_counts": bool}`.
+`PATCH` accepts either or both keys in the body; each is validated independently as a boolean
+(`400 {"error": "rankings_visible must be a boolean"}` / `{"error": "rankings_show_counts must be a boolean"}`),
+and the body must contain at least one of the two keys (`400 {"error": "rankings_visible or rankings_show_counts is required"}`).
+The response always echoes both fields' current values regardless of which one was sent.
+
+### DECISIONS
+
+- The frontend never computes, estimates or infers a vote count — it renders a nominee's
+  count only when that specific nominee object has a `votes` property, matching the
+  contract's "show a number only when the server sent it" rule literally (a server bug or
+  partial payload showing some nominees with `votes` and others without would still be
+  rendered correctly rather than papered over).
+- `rankings_show_counts` is sent/received as a plain boolean on `PATCH`, same convention as
+  `rankings_visible`.
+
+## Standing bars on public rankings (verified 2026-12-02)
+
+Step 0 verification for adding standing bars (relative-position bars, no vote counts) to
+`/rankings`, gated by a new admin switch. No backend files were changed; the backend already
+had full support for this built and tested (`backend/tests/test_rankings.py`,
+`backend/migrations/versions/c2d3e4f5a6b7_add_rankings_show_levels.py`).
+
+### Method
+
+Read the backend source directly (authoritative for the exact field names/types):
+- `backend/app/routes/rankings.py` -- `public_rankings`, `get_ranking_settings`, `patch_ranking_settings`
+- `backend/app/services/rankings.py` -- `_rank_nominees`, `compute_public_rankings`, `build_public_categories`
+- `backend/app/models/voting_settings.py` -- `rankings_show_levels` column, default `False`
+
+Did not re-run the live dev server: the local dev database still has unapplied migrations
+noted earlier in this file, and running `flask db upgrade` is a database change this session's
+permissions don't allow unsupervised. The route/service code is small and explicit with no
+hidden branching, so source-reading is sufficient here, same as for the vote-counts task above.
+
+### Confirmed response shapes
+
+**`GET /api/rankings`** (public) -- unchanged envelope, with one more addition on top of
+`show_counts`:
+- Visible: `{"visible": true, "generated_at": "...", "show_counts": bool, "show_levels": bool, "categories": [{"id", "name", "levels_ready"?, "nominees": [{"rank", "code", "full_name", "votes"?, "level"?}]}]}`.
+  - `show_levels` is always present once visible, reflecting the CURRENT `rankings_show_levels` setting (re-read on every request).
+  - `levels_ready` (bool) is present on a category **only when `show_levels` is true** -- stripped entirely otherwise (`build_public_categories` pops it from the category dict, not just defaults it).
+  - A nominee's `"level"` (integer 0-20) is present **only when `show_levels` is true AND that nominee's category is `levels_ready`** -- the backend never computes `level` at all for a category below `RANKINGS_LEVELS_MIN_LEADER_VOTES`, so there's no partial/zeroed value to strip, it's simply absent.
+  - `votes` and `level` are independent: a nominee can have both when both `rankings_show_counts` and `rankings_show_levels` are on. The CONTRACT's "votes wins, no standing bar for that nominee" rule is enforced only on the frontend (`NomineeRow`), not by the server omitting one or the other.
+  - `level` is computed server-side as `(votes * 20) // leader_votes` (integer floor division) -- only the leader, or a nominee tied with the leader, can reach exactly 20.
+
+**`GET`/`PATCH /api/admin/ranking-settings`** (admin) -- now
+`{"rankings_visible": bool, "rankings_show_counts": bool, "rankings_show_levels": bool}`.
+`PATCH` accepts any of the three keys, each validated independently as a boolean
+(`400 {"error": "rankings_show_levels must be a boolean"}` style message), and the body must
+contain at least one of the three keys. The response always echoes all three current values.
+
+### DECISIONS
+
+- The frontend treats a nominee's `"votes"` key as always taking priority over `"level"`: if
+  `votes !== undefined` (and `show_counts` is on), the nominee keeps its exact bar and number
+  and gets no standing bar at all, even if the server also sent a `level` for it. This matches
+  the brief exactly and doesn't rely on the server ever omitting one of the two fields.
+- The standing bar's width is driven purely by the server-sent `level` (`level / 20`); the
+  frontend never computes, estimates or infers a vote count or percentage from it, and never
+  renders the level number, a percentage, or anything derived from it as text, a `title`, or an
+  `aria-label` -- only one of five fixed label phrases, chosen from fixed level bands.
+- `frontend/CLAUDE.md`'s "Shared rules" section (which the backend's CLAUDE.md says to keep
+  identical to) now also mentions that standing bars never show numbers. The backend's CLAUDE.md
+  was **not** touched, per this task's "work only inside frontend/, do not change the backend"
+  instruction -- the two files' shared-rules sections now differ by one clause until the backend
+  session's CLAUDE.md is updated to match.
+- `rankings_show_levels` is sent/received as a plain boolean on `PATCH`, same convention as
+  `rankings_visible` and `rankings_show_counts`.

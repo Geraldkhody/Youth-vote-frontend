@@ -3,7 +3,7 @@
 ## Shared rules (keep identical in both files)
 
 ### What the system does
-A parish youth awards system. Public users nominate people for award categories through a web form (free). Anyone votes for approved nominees through a USSD menu and pays by Mobile Money (paid). Admins review nominations, manage nominees and categories, and see an audit log. There is also a public rankings page (no vote counts).
+A parish youth awards system. Public users nominate people for award categories through a web form (free). Anyone votes for approved nominees through a USSD menu and pays by Mobile Money (paid). Admins review nominations, manage nominees and categories, and see an audit log. There is also a public rankings page; it shows a nominee's vote count only when the server sends one (gated by an admin-controlled `rankings_show_counts` setting) — the frontend never computes, estimates or infers a count itself. Separately, an admin-controlled `rankings_show_levels` setting can turn on standing bars (how close a nominee is to its category leader); standing bars never show a number, a percentage, or anything derived from one — only a fixed text label — and never appear for a nominee whose vote count is already shown.
 
 ### Business rules
 - Nominations are free. Voting is paid.

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
@@ -67,7 +67,9 @@ beforeEach(() => {
   mockedResumeVoting.mockReset()
   mockedGetNominationSettings.mockReset().mockResolvedValue(BASE_NOMINATION_SETTINGS)
   mockedUpdateNominationSettings.mockReset()
-  mockedGetRankingSettings.mockReset().mockResolvedValue({ rankings_visible: true })
+  mockedGetRankingSettings
+    .mockReset()
+    .mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: false })
   mockedUpdateRankingSettings.mockReset()
 })
 
@@ -79,6 +81,15 @@ function renderPage() {
       </ToastProvider>
     </MemoryRouter>,
   )
+}
+
+// ConfirmDialog renders every dialog's <dialog> element unconditionally (its
+// `open` prop only calls showModal()/close()), so every dialog's message
+// text is always in the DOM -- only the one with the `open` attribute is the
+// dialog actually showing. Scoping to it avoids clashing with another
+// dialog's similarly-worded message.
+function openDialog(): HTMLElement {
+  return document.querySelector('dialog[open]') as HTMLElement
 }
 
 describe('VotingSettingsPage', () => {
@@ -260,7 +271,7 @@ describe('VotingSettingsPage', () => {
   })
 
   it('requires confirmation before showing rankings to the public', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false })
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_levels: false })
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
@@ -285,6 +296,59 @@ describe('VotingSettingsPage', () => {
     expect(await screen.findByText('Something went wrong.')).toBeInTheDocument()
   })
 
+  it('requires confirmation before turning on vote counts, and reloads settings on success', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show vote counts on public rankings/i))
+
+    expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
+    expect(screen.getByText(/counts update every few minutes/i)).toBeInTheDocument()
+
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_levels: false })
+    await user.click(screen.getByRole('button', { name: /show counts/i }))
+
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_counts: true })
+    expect(await screen.findByText(/vote counts are now shown/i)).toBeInTheDocument()
+  })
+
+  it('requires confirmation before turning off vote counts', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_levels: false })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show vote counts on public rankings/i))
+
+    expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
+    expect(within(openDialog()).getByText(/disappear from the public page within about a minute/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /hide counts/i }))
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_counts: false })
+  })
+
+  it('shows the server\'s message when turning on vote counts is refused', async () => {
+    mockedUpdateRankingSettings.mockRejectedValue(new ApiError('Something went wrong.', 500))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show vote counts on public rankings/i))
+    await user.click(screen.getByRole('button', { name: /show counts/i }))
+
+    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument()
+  })
+
+  it('shows a hint that counts have no effect while rankings are hidden, and keeps the switch usable', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_levels: false })
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    expect(await screen.findByText(/counts have no effect while rankings are hidden/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/show vote counts on public rankings/i)).not.toBeDisabled()
+  })
+
   it('clears the nomination closing time', async () => {
     mockedGetNominationSettings.mockResolvedValue({
       nominations_closed: false,
@@ -299,5 +363,79 @@ describe('VotingSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: /^clear$/i }))
 
     expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closes_at: null })
+  })
+
+  it('requires confirmation before turning on standing bars, and reloads settings on success', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show standing bars/i))
+
+    expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
+    expect(screen.getByText(/reveals relative positions, not vote numbers/i)).toBeInTheDocument()
+
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
+    await user.click(screen.getByRole('button', { name: /show standing bars/i }))
+
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_levels: true })
+    expect(await screen.findByText(/standing bars are now shown/i)).toBeInTheDocument()
+  })
+
+  it('requires confirmation before turning off standing bars', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show standing bars/i))
+
+    expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
+    expect(within(openDialog()).getByText(/standing bars disappear from the public page within about a minute/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /hide standing bars/i }))
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_levels: false })
+  })
+
+  it("shows the server's message when turning on standing bars is refused", async () => {
+    mockedUpdateRankingSettings.mockRejectedValue(new ApiError('Something went wrong.', 500))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show standing bars/i))
+    await user.click(screen.getByRole('button', { name: /show standing bars/i }))
+
+    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument()
+  })
+
+  it('shows a hint that standing bars have no effect while rankings are hidden', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_levels: false })
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    expect(await screen.findByText(/standing bars have no effect while rankings are hidden/i)).toBeInTheDocument()
+  })
+
+  it('shows a hint that exact bars are shown instead while vote counts are on', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_levels: false })
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    expect(await screen.findByText(/while vote counts are on, exact bars are shown instead/i)).toBeInTheDocument()
+  })
+
+  it('disables the standing bars switch while a request runs', async () => {
+    let resolveUpdate: (value: unknown) => void = () => {}
+    mockedUpdateRankingSettings.mockReturnValue(new Promise((resolve) => (resolveUpdate = resolve)))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText(/vote fee/i)
+
+    await user.click(screen.getByLabelText(/show standing bars/i))
+    await user.click(screen.getByRole('button', { name: /show standing bars/i }))
+
+    expect(screen.getByLabelText(/show standing bars/i)).toBeDisabled()
+    resolveUpdate({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
   })
 })
