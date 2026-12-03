@@ -1,11 +1,15 @@
 :root {
   /* Aliased onto the shared tokens in src/styles/tokens.css so admin and
      login pick up the same brand palette as the public pages.
-     --color-primary/--color-accent are theme-adaptive (var(--brand)/var(--accent))
+     --legacy-color-primary/--color-accent are theme-adaptive (var(--brand)/var(--accent))
      for text, links and borders. --color-primary-fill/--color-accent-fill stay
      constant across themes for solid button and sidebar backgrounds, so white
-     text on them always has enough contrast. */
-  --color-primary: var(--brand);
+     text on them always has enough contrast.
+     --legacy-color-primary/-accent/-border/-background are prefixed (not plain
+     --color-primary etc.) because those exact names are shadcn/Tailwind's own
+     theme-variable convention (see src/styles/theme.css) — keeping this prefix
+     avoids both systems silently overwriting each other's colours. */
+  --legacy-color-primary: var(--brand);
   --color-primary-dark: var(--brand-fill-hover);
   --color-primary-light: var(--brand-light);
   --color-primary-fill: var(--brand-fill);
@@ -18,16 +22,16 @@
   --color-warning-bg: var(--warning-bg);
   --color-info: var(--info);
   --color-info-light: var(--info-bg);
-  --color-accent: var(--accent);
+  --legacy-color-accent: var(--accent);
   --color-accent-dark: var(--accent-fill-hover);
   --color-accent-light: var(--accent-light);
   --color-accent-fill: var(--accent-fill);
 
   --color-text: var(--ink);
   --color-text-muted: var(--muted);
-  --color-border: var(--border);
+  --legacy-color-border: var(--border);
   --color-surface: var(--surface);
-  --color-background: var(--bg);
+  --legacy-color-background: var(--bg);
   --color-sidebar: var(--brand-fill);
   --color-sidebar-text: #aab4d6;
   --color-sidebar-text-active: #ffffff;
@@ -46,7 +50,7 @@
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--color-background);
+  background: var(--legacy-color-background);
   color: var(--color-text);
   line-height: 1.5;
 }
@@ -59,7 +63,7 @@ h3 {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--legacy-color-primary);
 }
 
 small {
@@ -76,7 +80,7 @@ small {
 
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--legacy-color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: 1.5rem;
@@ -146,7 +150,7 @@ textarea {
   color: var(--color-text);
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--legacy-color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
 }
@@ -155,7 +159,7 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--color-primary);
+  border-color: var(--legacy-color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-light);
 }
 
@@ -187,7 +191,7 @@ select:disabled {
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--legacy-color-accent);
   outline-offset: 2px;
 }
 
@@ -208,12 +212,12 @@ select:disabled {
 .btn-secondary {
   background: var(--color-surface);
   color: var(--color-text);
-  border-color: var(--color-border);
+  border-color: var(--legacy-color-border);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: var(--legacy-color-primary);
+  color: var(--legacy-color-primary);
 }
 
 .btn-danger {
@@ -305,7 +309,7 @@ select:disabled {
 /* --- Voting state badges (admin voting settings page) --- */
 
 .status-badge--not_scheduled {
-  background: var(--color-border);
+  background: var(--legacy-color-border);
   color: var(--color-text);
 }
 
@@ -353,7 +357,7 @@ select:disabled {
   margin-bottom: 1.25rem;
   padding: 1rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--legacy-color-border);
   border-radius: var(--radius);
 }
 

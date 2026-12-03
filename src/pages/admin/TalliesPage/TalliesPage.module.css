@@ -52,7 +52,7 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-6);
-  color: var(--color-primary);
+  color: var(--legacy-color-primary);
 }
 
 .summaryLabel {
@@ -161,7 +161,7 @@
 }
 
 .cardHeader:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--legacy-color-accent);
   outline-offset: -2px;
 }
 
@@ -212,7 +212,7 @@
   overflow: hidden;
   min-height: 0;
   padding: 0 var(--space-4) var(--space-4);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--legacy-color-border);
 }
 
 .inactiveRow {
@@ -254,7 +254,7 @@
   height: 30px;
   border-radius: var(--radius-pill);
   background: var(--color-primary-light);
-  color: var(--color-primary);
+  color: var(--legacy-color-primary);
   font-weight: 800;
   font-size: 0.85rem;
 }
@@ -293,7 +293,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 700;
   font-size: 0.85rem;
-  color: var(--color-primary);
+  color: var(--legacy-color-primary);
   background: var(--color-primary-light);
   border-radius: var(--radius-pill);
   padding: 0.3rem 0.75rem;
@@ -304,7 +304,7 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--legacy-color-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
@@ -314,12 +314,12 @@
 }
 
 .copyButton:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: var(--legacy-color-primary);
+  color: var(--legacy-color-primary);
 }
 
 .copyButton:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--legacy-color-accent);
   outline-offset: 2px;
 }
 
@@ -343,14 +343,14 @@
   width: 60px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-border);
+  background: var(--legacy-color-border);
   overflow: hidden;
 }
 
 .voteBarFill {
   display: block;
   height: 100%;
-  background: var(--color-primary);
+  background: var(--legacy-color-primary);
   border-radius: var(--radius-pill);
 }
 
@@ -370,7 +370,7 @@
 .skeletonBar {
   height: 14px;
   border-radius: var(--radius-pill);
-  background: var(--color-border);
+  background: var(--legacy-color-border);
   animation: pulse 1.2s ease-in-out infinite;
 }
 

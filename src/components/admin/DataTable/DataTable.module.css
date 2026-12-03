@@ -1,7 +1,7 @@
 .wrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--legacy-color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -27,13 +27,13 @@
   letter-spacing: 0.03em;
   color: var(--color-text-muted);
   padding: 0.7rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--legacy-color-border);
 }
 
 .wrapper td {
   text-align: left;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--legacy-color-border);
   vertical-align: top;
   font-size: 0.92rem;
 }
@@ -76,7 +76,7 @@
 
   .wrapper tbody tr {
     margin-bottom: 0.75rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--legacy-color-border);
     border-radius: var(--radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
@@ -87,7 +87,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--legacy-color-border) 60%, transparent);
     padding: 0.5rem 1rem;
   }
 

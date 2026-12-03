@@ -1,0 +1,171 @@
+/* Tailwind v4 + shadcn/ui theme: "Fresh Green".
+   This file owns ALL new Tailwind/shadcn CSS — it is intentionally kept
+   separate from src/index.css (the legacy stylesheet) so neither system can
+   silently overwrite the other's custom properties. See docs/UI_MIGRATION.md
+   for the coexistence strategy (cascade layers) and the naming collisions
+   this separation avoids.
+
+   Raw tokens below are prefixed --sc- (shadcn) rather than the bare
+   "--background", "--border", "--muted", "--accent", "--radius" that shadcn's
+   CLI normally generates, because this project's legacy tokens.css/index.css
+   already define bare --accent, --border, --muted and --radius with
+   different values for the existing pages. Tailwind's @theme block below is
+   compiled into Tailwind's cascade layer ("theme"), and this hand-written
+   :root/.dark block is unlayered — so if we reused the bare names, the
+   unlayered declaration below would silently overwrite the legacy one (or
+   vice versa) wherever both exist on :root, changing colours on existing
+   pages. The --sc- prefix sidesteps that entirely: legacy keeps its bare
+   names untouched, and Tailwind's utility classes (bg-accent, border-border,
+   etc.) still work because @theme inline maps Tailwind's own
+   "--color-*" convention onto these --sc- variables. */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --sc-background: #f5f8f2;
+  --sc-foreground: #14231c;
+  --sc-card: #ffffff;
+  --sc-card-foreground: #14231c;
+  --sc-popover: #ffffff;
+  --sc-popover-foreground: #14231c;
+
+  --sc-primary: #14684a;
+  --sc-primary-foreground: #ffffff;
+
+  --sc-secondary: #e7eee3;
+  --sc-secondary-foreground: #14231c;
+
+  --sc-muted: #e7eee3;
+  --sc-muted-foreground: #4a5a51;
+
+  /* Subtle hover surface, deliberately NOT a brand colour. */
+  --sc-accent: #eaf0e6;
+  --sc-accent-foreground: #14231c;
+
+  /* Amber highlight: badges, borders, large decorative areas only — never
+     small text on a light background. */
+  --sc-highlight: #e8a33a;
+  --sc-highlight-foreground: #14231c;
+
+  --sc-success: #15803d;
+  --sc-success-foreground: #ffffff;
+  --sc-warning: #92400e;
+  --sc-warning-foreground: #ffffff;
+  --sc-info: #1d4ed8;
+  --sc-info-foreground: #ffffff;
+  --sc-destructive: #b91c1c;
+  --sc-destructive-foreground: #ffffff;
+
+  --sc-border: #d9e3d6;
+  --sc-input: #c7d4c2;
+  --sc-ring: #14684a;
+
+  --sc-radius: 0.625rem;
+
+  /* Rank 1/2/3 tokens: RankBadge only. Not reused for status (see success/
+     warning/info/destructive above) — a medal colour is not a status. */
+  --sc-rank-gold: #a16207;
+  --sc-rank-gold-foreground: #ffffff;
+  --sc-rank-silver: #52525b;
+  --sc-rank-silver-foreground: #ffffff;
+  --sc-rank-bronze: #9a3412;
+  --sc-rank-bronze-foreground: #ffffff;
+}
+
+.dark {
+  --sc-background: #0e1512;
+  --sc-foreground: #e9f2ec;
+  --sc-card: #15201b;
+  --sc-card-foreground: #e9f2ec;
+  --sc-popover: #15201b;
+  --sc-popover-foreground: #e9f2ec;
+
+  --sc-primary: #4fae82;
+  --sc-primary-foreground: #06140f;
+
+  --sc-secondary: #1b2621;
+  --sc-secondary-foreground: #e9f2ec;
+
+  --sc-muted: #1b2621;
+  --sc-muted-foreground: #9fb3a7;
+
+  --sc-accent: #1e2a24;
+  --sc-accent-foreground: #e9f2ec;
+
+  --sc-highlight: #e8a33a;
+  --sc-highlight-foreground: #14231c;
+
+  --sc-success: #4ade80;
+  --sc-success-foreground: #052e16;
+  --sc-warning: #fbbf24;
+  --sc-warning-foreground: #451a03;
+  --sc-info: #60a5fa;
+  --sc-info-foreground: #0b1d3a;
+  --sc-destructive: #f87171;
+  --sc-destructive-foreground: #450a0a;
+
+  --sc-border: #26332c;
+  --sc-input: #2a382f;
+  --sc-ring: #4fae82;
+
+  --sc-rank-gold: #eab308;
+  --sc-rank-gold-foreground: #422006;
+  --sc-rank-silver: #a1a1aa;
+  --sc-rank-silver-foreground: #18181b;
+  --sc-rank-bronze: #fb923c;
+  --sc-rank-bronze-foreground: #431407;
+}
+
+@theme inline {
+  --color-background: var(--sc-background);
+  --color-foreground: var(--sc-foreground);
+  --color-card: var(--sc-card);
+  --color-card-foreground: var(--sc-card-foreground);
+  --color-popover: var(--sc-popover);
+  --color-popover-foreground: var(--sc-popover-foreground);
+  --color-primary: var(--sc-primary);
+  --color-primary-foreground: var(--sc-primary-foreground);
+  --color-secondary: var(--sc-secondary);
+  --color-secondary-foreground: var(--sc-secondary-foreground);
+  --color-muted: var(--sc-muted);
+  --color-muted-foreground: var(--sc-muted-foreground);
+  --color-accent: var(--sc-accent);
+  --color-accent-foreground: var(--sc-accent-foreground);
+  --color-highlight: var(--sc-highlight);
+  --color-highlight-foreground: var(--sc-highlight-foreground);
+  --color-success: var(--sc-success);
+  --color-success-foreground: var(--sc-success-foreground);
+  --color-warning: var(--sc-warning);
+  --color-warning-foreground: var(--sc-warning-foreground);
+  --color-info: var(--sc-info);
+  --color-info-foreground: var(--sc-info-foreground);
+  --color-destructive: var(--sc-destructive);
+  --color-destructive-foreground: var(--sc-destructive-foreground);
+  --color-rank-gold: var(--sc-rank-gold);
+  --color-rank-gold-foreground: var(--sc-rank-gold-foreground);
+  --color-rank-silver: var(--sc-rank-silver);
+  --color-rank-silver-foreground: var(--sc-rank-silver-foreground);
+  --color-rank-bronze: var(--sc-rank-bronze);
+  --color-rank-bronze-foreground: var(--sc-rank-bronze-foreground);
+  --color-border: var(--sc-border);
+  --color-input: var(--sc-input);
+  --color-ring: var(--sc-ring);
+
+  --radius-sm: calc(var(--sc-radius) * 0.6);
+  --radius-md: calc(var(--sc-radius) * 0.8);
+  --radius-lg: var(--sc-radius);
+  --radius-xl: calc(var(--sc-radius) * 1.4);
+  --radius-2xl: calc(var(--sc-radius) * 1.8);
+  --radius-3xl: calc(var(--sc-radius) * 2.2);
+}
+
+/* No @layer base reset here: this project's legacy CSS (src/index.css) is
+   unlayered and already resets body/box-sizing/etc., and per cascade-layer
+   rules an unlayered declaration always wins over a layered one regardless
+   of source order. Adding Tailwind's own `* { border-color: ... }`
+   base-layer boilerplate here would be redundant at best; this is intentionally
+   left out until Phase 4, when legacy CSS is retired and Tailwind's base
+   layer becomes the thing actually styling the page. */

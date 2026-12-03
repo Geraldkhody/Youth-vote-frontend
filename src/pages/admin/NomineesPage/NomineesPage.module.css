@@ -7,7 +7,7 @@
 
 .categoryCard {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--legacy-color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   padding: 1.25rem;
@@ -19,7 +19,7 @@
 }
 
 .categoryCard:hover {
-  border-color: var(--color-primary);
+  border-color: var(--legacy-color-primary);
 }
 
 .categoryCard h3 {
@@ -57,7 +57,7 @@
   padding: 0.15rem 0.5rem;
   border-radius: var(--radius-sm);
   background: var(--color-primary-light);
-  color: var(--color-primary);
+  color: var(--legacy-color-primary);
 }
 
 /* --- Nominee detail: a <dialog> styled as a side drawer on desktop and a
@@ -121,5 +121,5 @@
 .deactivateSection {
   margin-top: 1.25rem;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--legacy-color-border);
 }
