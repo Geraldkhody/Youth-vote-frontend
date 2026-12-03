@@ -101,7 +101,14 @@ Tailwind's equivalent takes over for that element.
 
 ## Legacy CSS files (shrinks to zero by Phase 4)
 
-- `src/index.css`
+Phase 2 (public pages) removed every public-page and public-component
+`.module.css` file below, plus two now-dead global rules from
+`src/index.css` (`.nominations-closed-label`, `.success-message` — no
+longer referenced by any page, public or admin). What's left after Phase 2:
+
+- `src/index.css` (still used by admin pages: `.page-message`,
+  `.page-note`, `.error-message`, `.field`, `.field-error`, `.btn*`,
+  `.centered-page`, `.status-badge*`, `.filters`, `.row-actions`)
 - `src/styles/tokens.css`
 - `src/components/admin/ConfirmDialog/ConfirmDialog.module.css`
 - `src/components/admin/DataTable/DataTable.module.css`
@@ -110,18 +117,17 @@ Tailwind's equivalent takes over for that element.
 - `src/components/admin/PageHeader/PageHeader.module.css`
 - `src/components/admin/Toast/Toast.module.css`
 - `src/components/AdminLayout/AdminLayout.module.css`
-- `src/components/illustrations/HeroIllustration/HeroIllustration.module.css`
-- `src/components/PublicHeader/PublicHeader.module.css`
-- `src/components/ui/Accordion/Accordion.module.css`
-- `src/components/ui/Button/Button.module.css`
-- `src/components/ui/Card/Card.module.css`
-- `src/components/ui/FeatureCard/FeatureCard.module.css`
-- `src/components/ui/ImageCard/ImageCard.module.css`
-- `src/components/ui/Reveal/Reveal.module.css`
-- `src/components/ui/SectionHeader/SectionHeader.module.css`
-- `src/components/ui/StepCard/StepCard.module.css`
-- `src/components/UssdDialBlock/UssdDialBlock.module.css`
-- `src/components/VotingBanner/VotingBanner.module.css`
+- `src/components/ui/Accordion/Accordion.module.css` (legacy hand-built,
+  still used by admin pages — see the note below)
+- `src/components/ui/Button/Button.module.css` (ditto)
+- `src/components/ui/Card/Card.module.css` (ditto)
+- `src/components/ui/FeatureCard/FeatureCard.module.css` (ditto; now
+  admin-only, no public page uses it after Phase 2)
+- `src/components/ui/ImageCard/ImageCard.module.css` (ditto)
+- `src/components/ui/Reveal/Reveal.module.css` (ditto)
+- `src/components/ui/SectionHeader/SectionHeader.module.css` (ditto —
+  distinct from the new `src/components/app/SectionHeader`)
+- `src/components/ui/StepCard/StepCard.module.css` (ditto)
 - `src/pages/admin/AuditLogPage/AuditLogPage.module.css`
 - `src/pages/admin/CategoriesPage/CategoriesPage.module.css`
 - `src/pages/admin/LoginPage/LoginPage.module.css`
@@ -130,12 +136,17 @@ Tailwind's equivalent takes over for that element.
 - `src/pages/admin/TalliesPage/TalliesPage.module.css`
 - `src/pages/admin/TransactionsPage/TransactionsPage.module.css`
 - `src/pages/admin/VotingSettingsPage/VotingSettingsPage.module.css`
-- `src/pages/HomePage/HomePage.module.css`
-- `src/pages/NominatePage/NominatePage.module.css`
-- `src/pages/NomineesPage/NomineesPage.module.css`
-- `src/pages/RankingsPage/RankingsPage.module.css`
-- `src/pages/ResultsPage/ResultsPage.module.css`
-- `src/pages/VotePage/VotePage.module.css`
+
+Removed in Phase 2: `HeroIllustration.module.css`,
+`PublicHeader.module.css`, `UssdDialBlock.module.css` (component deleted,
+replaced by `src/components/app/DialCode`), `VotingBanner.module.css`,
+`HomePage.module.css`, `NominatePage.module.css`, `NomineesPage.module.css`
+(page deleted, replaced by `CategoriesPage` + `CategoryPage`, which are
+Tailwind-based and have no `.module.css`), `RankingsPage.module.css`,
+`ResultsPage.module.css`, `VotePage.module.css`. The admin-only legacy
+`src/components/ui/*` hand-built components (`Button`, `Card`, `Accordion`,
+`FeatureCard`, `ImageCard`, `Reveal`, `SectionHeader`, `StepCard`) are
+Phase 3 work; no public page imports them anymore after Phase 2.
 
 Note: a `scripts/check-contrast.mjs` already existed before this migration,
 checking contrast for the legacy `tokens.css` brand palette. It's preserved
@@ -210,3 +221,96 @@ only place arbitrary-looking Tailwind syntax (e.g. `pointer-coarse:`,
 
 Note: none of the above are wired into any existing page yet — Phase 1 is
 building blocks only. Phases 2–3 re-point pages at them one at a time.
+
+## Phase 2: public pages (done)
+
+Re-pointed every public route at the Phase 1 components, one page at a
+time, each as its own commit. Routes changed shape slightly from the
+original plan in this file to match a real "no combined nominees page"
+information architecture:
+
+- New **app shell** (`src/components/PublicLayout`): a skip link, the
+  rebuilt `PublicHeader` (sticky, translucent, a Sheet-based mobile menu),
+  a single `<main id="main-content">` landmark, and a shared `Footer`.
+  On every route change it scrolls to top (unless the URL has a hash,
+  e.g. a rankings deep link) and moves focus to `<main>`. `usePageTitle`
+  sets `document.title` to `"<page> | <event name>"` per route.
+- `VotingBanner` rebuilt on the `Alert` primitive (kept `role="status"`,
+  not Alert's default `role="alert"`, since this is a routine
+  announcement, not an urgent one).
+- `UssdDialBlock` → `src/components/app/DialCode`, built on the shared
+  `CopyButton` instead of a bespoke copy button.
+- Every illustration SVG (`HeroIllustration` and the step/feature icons)
+  recoloured onto theme tokens (`fill-primary`, `fill-highlight`, etc.)
+  instead of the legacy `tokens.css` brand variables.
+- `/nominees` (one page doing both category selection and nominee
+  listing) replaced by **`/categories`** (a card per category, a lazily
+  loaded nominee-count label, skeleton/empty/error states) and
+  **`/categories/:id`** (the voting banner, live fee line, nominee cards,
+  empty state linking to `/nominate`, not-found message for an unknown
+  id).
+- New **`/faq`** and **`/contact`** routes (`src/data/faq.ts` holds the
+  shared FAQ items so the home page's 4-item preview and the full FAQ
+  page never drift apart).
+- `HomePage`, `NominatePage`, `VotePage`, `ResultsPage`, `RankingsPage`
+  rewritten on Tailwind + the Phase 1 components; their `.module.css`
+  files deleted.
+- Every public route except the home page is `React.lazy`-loaded
+  (`src/App.tsx`), so each is its own chunk and the home page's bundle
+  stays light.
+- Removed two now-dead global rules from `src/index.css`:
+  `.nominations-closed-label`, `.success-message`.
+
+### Decisions
+
+- The mobile nav `Sheet` is rendered with `modal={false}`. Radix's modal
+  dialog sets `pointer-events: none` on everything outside its portal
+  while open (to block background interaction) — including the
+  hamburger trigger itself, since the trigger lives in the header, not
+  inside the portaled sheet content. That broke the pre-existing
+  `PublicHeader.test.tsx` assertion that clicking the *same* trigger
+  button again closes the menu. `modal={false}` keeps the trigger
+  clickable; Escape-to-close and close-on-route-change still work (both
+  tested). Full Radix focus-trapping is relaxed as a result — acceptable
+  for a short nav list, but worth revisiting if the menu grows more
+  interactive content.
+- `CodePill`'s `code` prop was widened from `string` to `ReactNode` so
+  RankingsPage can still wrap a matching code in `<mark>` for the search
+  highlight.
+
+### Edited tests (behaviour unchanged; DOM/wording changed on purpose)
+
+- `DialCode.test.tsx` (renamed from `UssdDialBlock.test.tsx`): the copy
+  button's accessible name is now "Copy"/"Copied" from the shared
+  `CopyButton` component, not the old bespoke "Copy code `<x>`" wording.
+  Checked via `toHaveTextContent` instead of an anchored accessible-name
+  regex, since `CopyButton` renders a duplicate `aria-live` span that
+  makes the exact-match name itself "Copy Copy"/"Copied Copied".
+- `CategoryPage.test.tsx` / `CategoriesPage.test.tsx` (new, replacing the
+  deleted `NomineesPage.test.tsx`): same reasoning — the copy button is
+  queried and asserted the same way.
+- `RankingsPage.test.tsx`:
+  - Rank badge accessible name: the shared `RankBadge` gives a tied rank
+    `aria-label="Rank 1"` (not `"Rank 1, tied"`) with "tied" as a
+    separate visible text node, instead of folding ", tied" into one
+    aria-label string.
+  - Copy button assertion changed the same way as `DialCode.test.tsx`.
+  - The standing/vote bar fill selector changed from
+    `[aria-hidden="true"] > span` to `[aria-hidden="true"] > div`, since
+    the shared `ProportionBar` renders a `div`, not a `span`.
+  - The page is now wrapped in a `<section>` (the pre-existing "no stray
+    digits" test relies on `.closest('section')`, which the old
+    implementation had via its own CSS Module wrapper).
+
+No other existing test files were edited. `src/App.test.tsx` and two new
+cases in `PublicHeader.test.tsx` were added for the shell-level
+behaviour (one `<h1>` per public route, skip link, landmarks, focus
+moving to `<main>` on navigation, document title per route, Escape/
+route-change closing the mobile menu).
+
+### Skipped
+
+Playwright screenshots (`scripts/screenshots.mjs`) were not added —
+Playwright is not installed in this project and installing a browser
+automation dependency is a bigger, separate decision than this phase's
+page-by-page scope.
