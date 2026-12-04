@@ -54,9 +54,43 @@ theme vars via `@theme inline` so utility classes (`bg-primary`,
 | `rank-gold` / `rank-silver` / `rank-bronze` (+ `-foreground`) | `RankBadge` only. A medal colour is not a status colour |
 | `border` / `input` / `ring` | Borders, form-control borders, focus rings |
 | `radius` (+ derived `radius-sm/md/lg/xl/2xl/3xl`) | All corner radii |
+| `tint` | A muted-green section background, between `background` and `card` — alternates with `background`/`card` to break up large white areas |
+| `tint-border` | Border colour for things sitting on `tint` |
+| `brand-deep` | Deep green "band" background — hero sections, closing CTA bands, the admin login page background |
+| `brand-deeper` | Deepest green — footer, admin sidebar/mobile top bar |
+| `on-deep` / `on-deep-muted` | Text colours for anything sitting on `brand-deep`/`brand-deeper` — never `foreground`/`muted-foreground` there, which assume a light surface |
+
+| Token | Light | Dark |
+|---|---|---|
+| `background` | `#EEF3EA` | `#0e1512` |
+| `tint` | `#E3EDE0` | `#131f1a` |
+| `tint-border` | `#C9DAC5` | `#253129` |
+| `brand-deep` | `#0F4D36` | `#0c3e2b` |
+| `brand-deeper` | `#0A3526` | `#082a1e` |
+| `on-deep` | `#FFFFFF` | `#ffffff` |
+| `on-deep-muted` | `#D5E4D8` | `#d5e4d8` |
 
 Run `npm run check:contrast` after changing any colour token — it fails the
 build if a text pair drops below 4.5:1.
+
+### Surface rules
+
+- **Public pages get a `PageBand`** (deep-green header band) at the top:
+  Categories, Category, Vote, Rankings, Results, Nominate. HomePage keeps
+  its own hero band (same `bg-brand-deep` treatment) since its `<h1>` sits
+  next to the hero illustration, not alone.
+- **Sections alternate `bg-background` / `bg-tint`** below a page's band, so
+  a long page doesn't read as one flat white surface — see HomePage's
+  "how it works" (`background`) / "categories preview" (`tint`) / "features"
+  (`background`) / "ways to vote" (`background`) / "FAQ" (`tint`) sections.
+  Cards on either background stay `bg-card` (white) with `border-border`.
+- **`brand-deep`** is for a page-level band a visitor reads early (hero,
+  page header, admin login background). **`brand-deeper`** is for a
+  structural, always-dark surface (footer, admin sidebar/top bar) —
+  slightly darker so it doesn't compete with a `brand-deep` band above it.
+- The public header stays `bg-card` (white) with a bottom border, even
+  though the page below it may open on a deep band — the header is a
+  constant, not part of the alternating surface rhythm.
 
 ## Component inventory
 
@@ -108,16 +142,24 @@ it with the CLI (below) if a future page genuinely needs raw table markup
 | `CopyButton` | Copies text to the clipboard | Visible label change + hidden `aria-live="polite"` region | Use next to any code/reference value people need to copy |
 | `RankBadge` | Rank number in a circle | Accessible name "Rank N"; colour is decoration only | Use on rankings/results pages |
 | `NomineeAvatar` | Initials placeholder avatar | `aria-hidden` | Use wherever a nominee has no photo |
-| `CodePill` | Nominee code display | — | Use for every rendered nominee code |
+| `CodePill` | Nominee code display | Renders as a `<button>` with `aria-label` + hidden `aria-live="polite"` region when `copyText` is passed | Use for every rendered nominee code; pass `copyText` to make the pill itself tap-to-copy |
 | `ProportionBar` | Purely visual standing bar | `aria-hidden`; never renders text/numbers | The *only* way to render a standing bar — never pair with a number, never show for a nominee whose count is already shown |
 | `GmtTime` | Formats a timestamp in GMT | Full ISO in `title`; invalid input renders "—" | Use for every server timestamp — never format a date by hand |
 | `notify` | Toast helpers | Success auto-dismisses; error is `role="alert"` and stays | Call these, never `toast()` from `sonner` directly |
 | `PageContainer` | Centred max-width page wrapper | — | Use once per page as the outermost content wrapper |
+| `AppIcon` | Fixed-size wrapper around a lucide icon (`sm` 16px / `md` 20px / `lg` 32px) | `aria-hidden="true"` by default, overridable | Use instead of a bare lucide icon anywhere one is rendered, so it can never grow to fill its container |
+| `NominationsClosedNotice` | Plain-text stand-in for a nominate button/link once nominations are closed | A `<p>`, never a `Button`/`Link` -- must never look clickable | Use everywhere a nominate CTA would otherwise appear (outside the header, which has its own handling); show at most once per page |
+| `PageBand` | Full-width `bg-brand-deep` header band holding a page's `<h1>` (+ optional description) | `title` renders as the page's one `<h1>`; omit it for a non-header deep band (e.g. a closing CTA) | Use at the top of every public content page (not HomePage, which has its own hero) |
+| `CardAccent` | Wraps a card/tile with a 3px `primary`-coloured top border | Decorative only — doesn't change the wrapped content's semantics | Use on category/nominee/step cards and admin `StatCard`s |
 
-Documented exception to "no one-off pixel sizes": `PageContainer`'s three
-max-widths (`max-w-[1100px]` public, `max-w-[1200px]` admin,
-`max-w-[480px]` narrow) are the page-width contract itself, not a value
-that should later collapse onto a spacing token.
+Documented exceptions to "no one-off pixel sizes":
+- `PageContainer`'s three max-widths (`max-w-[1100px]` public,
+  `max-w-[1200px]` admin, `max-w-[480px]` narrow) are the page-width
+  contract itself, not a value that should later collapse onto a spacing
+  token.
+- `CardAccent`'s `border-t-[3px]` is a deliberate design decision (a top
+  accent thinner than the `border-t-2` step on Tailwind's default border
+  scale), not a value standing in for a missing token.
 
 ## Rules for building a page
 

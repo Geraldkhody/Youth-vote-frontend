@@ -43,7 +43,7 @@ export function DataTable<T>({
     <div className={cn('w-full', className)}>
       <table className="w-full caption-bottom text-sm max-sm:block">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 z-10 bg-card max-sm:hidden">
+        <thead className="sticky top-0 z-10 bg-tint max-sm:hidden">
           <tr className="border-b border-border">
             {columns.map((col) => (
               <th
@@ -83,7 +83,7 @@ export function DataTable<T>({
             rows.map((row) => (
               <tr
                 key={getRowId(row)}
-                className="border-b border-border transition-colors hover:bg-muted/50 max-sm:mb-3 max-sm:block max-sm:rounded-lg max-sm:border max-sm:p-2 max-sm:last:mb-0"
+                className="border-b border-border transition-colors hover:bg-tint/50 max-sm:mb-3 max-sm:block max-sm:rounded-lg max-sm:border max-sm:p-2 max-sm:last:mb-0"
               >
                 {columns.map((col) => (
                   <td

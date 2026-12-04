@@ -1,7 +1,21 @@
-// Step icon: a trophy with confetti, for the awards night.
-export function CelebrateIcon() {
+import { cn } from '@/lib/utils'
+
+type CelebrateIconProps = {
+  className?: string
+}
+
+// Step icon: a trophy with confetti, for the awards night. `size-8`
+// (32px) is the default so it can't grow to fill its container; pass
+// `className` to override.
+export function CelebrateIcon({ className }: CelebrateIconProps) {
   return (
-    <svg viewBox="0 0 48 48" role="img" aria-label="Awards night celebration icon" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label="Awards night celebration icon"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn('size-8', className)}
+    >
       <path d="M17 12h14v11a7 7 0 0 1-14 0z" className="fill-highlight" />
       <path d="M17 15h-6a7 7 0 0 0 7 9z" className="fill-highlight/80" />
       <path d="M31 15h6a7 7 0 0 1-7 9z" className="fill-highlight/80" />

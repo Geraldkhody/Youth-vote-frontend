@@ -14,6 +14,7 @@ import { useAuthContext } from '../../context/AuthContext'
 import { EVENT_NAME } from '../../config'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -26,10 +27,14 @@ const NAV_ITEMS = [
   { to: '/admin/audit-log', label: 'Audit log', Icon: FileClock },
 ]
 
+// Nav text/hover sit on the dark brand-deeper sidebar, so they use the
+// on-deep tokens instead of foreground/muted-foreground/accent (which
+// assume a light surface). The active item's left bar uses --highlight
+// (amber), since on-deep (white) would blend into the hover overlay.
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'flex items-center gap-2.5 rounded-md border-l-2 border-transparent px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-    isActive && 'border-primary font-medium text-foreground',
+    'flex items-center gap-2.5 rounded-md border-l-2 border-transparent px-3 py-2 text-sm text-on-deep-muted transition-colors hover:bg-on-deep/10 hover:text-on-deep',
+    isActive && 'border-highlight bg-on-deep/10 font-medium text-on-deep',
   )
 }
 
@@ -75,7 +80,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     <nav aria-label="Admin navigation" className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ to, label, Icon }) => (
         <NavLink key={to} to={to} className={navLinkClass}>
-          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <AppIcon icon={Icon} size="sm" className="shrink-0" />
           {label}
         </NavLink>
       ))}
@@ -92,62 +97,62 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-card lg:flex">
-        <div className="border-b border-border px-4 py-4">
-          <span className="text-sm font-semibold text-foreground">{EVENT_NAME}</span>
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-brand-deeper lg:flex">
+        <div className="border-b border-on-deep/10 px-4 py-4">
+          <span className="text-sm font-semibold text-on-deep">{EVENT_NAME}</span>
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-4">{navLinks}</div>
-        <div className="border-t border-border px-4 py-4">
-          <p className="truncate text-sm font-medium text-foreground">{admin?.name}</p>
-          <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={handleLogout}>
+        <div className="border-t border-on-deep/10 px-4 py-4">
+          <p className="truncate text-sm font-medium text-on-deep">{admin?.name}</p>
+          <Button variant="outline-inverted" size="sm" className="mt-2 w-full" onClick={handleLogout}>
             Logout
           </Button>
         </div>
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-brand-deeper px-4 lg:hidden">
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetTrigger asChild>
             <Button
-              variant="ghost"
+              variant="ghost-inverted"
               size="icon"
               aria-label="Open menu"
               aria-expanded={drawerOpen}
               aria-controls="admin-drawer"
             >
-              <Menu aria-hidden="true" />
+              <AppIcon icon={Menu} size="sm" />
             </Button>
           </SheetTrigger>
-          <SheetContent id="admin-drawer" side="left" className="w-64 p-0">
+          <SheetContent id="admin-drawer" side="left" className="w-64 bg-brand-deeper p-0">
             <SheetHeader>
-              <SheetTitle>{EVENT_NAME}</SheetTitle>
+              <SheetTitle className="text-on-deep">{EVENT_NAME}</SheetTitle>
             </SheetHeader>
             <div className="flex h-full flex-col px-3 pb-4">
               <nav aria-label="Admin navigation" className="flex flex-col gap-1">
                 {NAV_ITEMS.map(({ to, label, Icon }) => (
                   <SheetClose asChild key={to}>
                     <NavLink to={to} className={navLinkClass}>
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      <AppIcon icon={Icon} size="sm" className="shrink-0" />
                       {label}
                     </NavLink>
                   </SheetClose>
                 ))}
               </nav>
-              <div className="mt-auto border-t border-border pt-4">
-                <p className="truncate text-sm font-medium text-foreground">{admin?.name}</p>
-                <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={handleLogout}>
+              <div className="mt-auto border-t border-on-deep/10 pt-4">
+                <p className="truncate text-sm font-medium text-on-deep">{admin?.name}</p>
+                <Button variant="outline-inverted" size="sm" className="mt-2 w-full" onClick={handleLogout}>
                   Logout
                 </Button>
               </div>
             </div>
           </SheetContent>
         </Sheet>
-        <span className="truncate text-sm font-semibold text-foreground">{EVENT_NAME}</span>
+        <span className="truncate text-sm font-semibold text-on-deep">{EVENT_NAME}</span>
       </header>
 
       <main id="admin-main" ref={mainRef} tabIndex={-1} className="outline-none lg:ml-60">
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        <div className="mx-auto w-full max-w-300 px-4 py-6 sm:px-6 lg:px-8">{children}</div>
       </main>
     </div>
   )

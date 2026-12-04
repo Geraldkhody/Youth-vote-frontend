@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { Badge, type badgeVariants } from '@/components/ui/badge'
 import type { VariantProps } from 'class-variance-authority'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 
 export type Status =
   | 'pending'
@@ -71,10 +72,9 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
     )
   }
 
-  const Icon = entry.icon
   return (
     <Badge variant={entry.variant} className={className}>
-      <Icon aria-hidden="true" />
+      <AppIcon icon={entry.icon} size="sm" />
       {entry.label}
     </Badge>
   )

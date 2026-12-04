@@ -6,6 +6,6 @@ export const EVENT_TAGLINE = 'Celebrating young people who serve, lead and inspi
 
 // Empty string hides every "dial <code>" mention, for before the USSD
 // short code is assigned.
-export const USSD_CODE = ''
-export const SUPPORT_PHONE = ''
+export const USSD_CODE = '*713*7732#'
+export const SUPPORT_PHONE = '0597660303'
 export const SUPPORT_EMAIL = ''

@@ -90,7 +90,7 @@ function fixtureFor(url) {
 }
 
 // --- Routes ------------------------------------------------------------
-const PUBLIC_ROUTES = ['/', '/nominate', '/categories', '/categories/1', '/vote', '/results', '/rankings', '/faq', '/contact']
+const PUBLIC_ROUTES = ['/', '/nominate', '/categories', '/categories/1', '/vote', '/results', '/rankings']
 const ADMIN_ROUTES = [
   '/admin/login',
   '/admin/nominations',

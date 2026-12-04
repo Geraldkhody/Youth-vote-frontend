@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { PlusIcon } from 'lucide-react'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import { getAllCategories, createCategory, updateCategory, deleteCategory, ApiError, type Category } from '../../../api/client'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { notify } from '@/components/app/notify/notify'
@@ -55,7 +56,7 @@ export function CategoriesPage() {
         description="Create and manage award categories."
         actions={
           <Button variant="secondary" onClick={() => setShowAddForm((v) => !v)}>
-            {!showAddForm && <PlusIcon aria-hidden="true" />}
+            {!showAddForm && <AppIcon icon={PlusIcon} size="sm" />}
             {showAddForm ? 'Cancel' : 'Add category'}
           </Button>
         }

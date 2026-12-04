@@ -70,7 +70,7 @@ beforeEach(() => {
   mockedUpdateNominationSettings.mockReset()
   mockedGetRankingSettings
     .mockReset()
-    .mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: false })
+    .mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_percent: false })
   mockedUpdateRankingSettings.mockReset()
 })
 
@@ -270,7 +270,7 @@ describe('VotingSettingsPage', () => {
   })
 
   it('requires confirmation before showing rankings to the public', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_levels: false })
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_percent: false })
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
@@ -305,7 +305,7 @@ describe('VotingSettingsPage', () => {
     expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
     expect(screen.getByText(/counts update every few minutes/i)).toBeInTheDocument()
 
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_levels: false })
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_percent: false })
     await user.click(screen.getByRole('button', { name: /show counts/i }))
 
     expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_counts: true })
@@ -313,7 +313,7 @@ describe('VotingSettingsPage', () => {
   })
 
   it('requires confirmation before turning off vote counts', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_levels: false })
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_percent: false })
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
@@ -340,7 +340,7 @@ describe('VotingSettingsPage', () => {
   })
 
   it('shows a hint that counts have no effect while rankings are hidden, and keeps the switch usable', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_levels: false })
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_percent: false })
     renderPage()
     await screen.findByLabelText(/vote fee/i)
 
@@ -364,81 +364,73 @@ describe('VotingSettingsPage', () => {
     expect(mockedUpdateNominationSettings).toHaveBeenCalledWith({ nominations_closes_at: null })
   })
 
-  it('requires confirmation before turning on standing bars, and reloads settings on success', async () => {
+  it('requires confirmation before turning on percentages, and reloads settings on success', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
 
-    await user.click(screen.getByLabelText(/show standing bars/i))
+    await user.click(screen.getByLabelText(/show percentages/i))
 
     expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
-    expect(screen.getByText(/reveals relative positions, not vote numbers/i)).toBeInTheDocument()
+    expect(within(openDialog()).getByText(/the public will see each nominee's share/i)).toBeInTheDocument()
 
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
-    await user.click(screen.getByRole('button', { name: /show standing bars/i }))
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_percent: true })
+    await user.click(screen.getByRole('button', { name: /show percentages/i }))
 
-    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_levels: true })
-    expect(await screen.findByText(/standing bars are now shown/i)).toBeInTheDocument()
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_percent: true })
+    expect(await screen.findByText(/percentages are now shown/i)).toBeInTheDocument()
   })
 
-  it('requires confirmation before turning off standing bars', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
+  it('requires confirmation before turning off percentages', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: false, rankings_show_percent: true })
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
 
-    await user.click(screen.getByLabelText(/show standing bars/i))
+    await user.click(screen.getByLabelText(/show percentages/i))
 
     expect(mockedUpdateRankingSettings).not.toHaveBeenCalled()
-    expect(within(openDialog()).getByText(/standing bars disappear from the public page within about a minute/i)).toBeInTheDocument()
+    expect(within(openDialog()).getByText(/percentages disappear from the public page within about a minute/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /hide standing bars/i }))
-    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_levels: false })
+    await user.click(screen.getByRole('button', { name: /hide percentages/i }))
+    expect(mockedUpdateRankingSettings).toHaveBeenCalledWith({ rankings_show_percent: false })
   })
 
-  it("shows the server's message when turning on standing bars is refused", async () => {
+  it("shows the server's message when turning on percentages is refused", async () => {
     mockedUpdateRankingSettings.mockRejectedValue(new ApiError('Something went wrong.', 500))
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
 
-    await user.click(screen.getByLabelText(/show standing bars/i))
-    await user.click(screen.getByRole('button', { name: /show standing bars/i }))
+    await user.click(screen.getByLabelText(/show percentages/i))
+    await user.click(screen.getByRole('button', { name: /show percentages/i }))
 
     expect(await screen.findByText('Something went wrong.')).toBeInTheDocument()
   })
 
-  it('shows a hint that standing bars have no effect while rankings are hidden', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_levels: false })
+  it('shows a hint that percentages have no effect while rankings are hidden', async () => {
+    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: false, rankings_show_counts: false, rankings_show_percent: false })
     renderPage()
     await screen.findByLabelText(/vote fee/i)
 
-    expect(await screen.findByText(/standing bars have no effect while rankings are hidden/i)).toBeInTheDocument()
+    expect(await screen.findByText(/percentages have no effect while rankings are hidden/i)).toBeInTheDocument()
   })
 
-  it('shows a hint that exact bars are shown instead while vote counts are on', async () => {
-    mockedGetRankingSettings.mockResolvedValue({ rankings_visible: true, rankings_show_counts: true, rankings_show_levels: false })
-    renderPage()
-    await screen.findByLabelText(/vote fee/i)
-
-    expect(await screen.findByText(/while vote counts are on, exact bars are shown instead/i)).toBeInTheDocument()
-  })
-
-  it('disables the standing bars switch while a request runs', async () => {
+  it('disables the percentages switch while a request runs', async () => {
     let resolveUpdate: (value: unknown) => void = () => {}
     mockedUpdateRankingSettings.mockReturnValue(new Promise((resolve) => (resolveUpdate = resolve)))
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText(/vote fee/i)
 
-    await user.click(screen.getByLabelText(/show standing bars/i))
-    await user.click(screen.getByRole('button', { name: /show standing bars/i }))
+    await user.click(screen.getByLabelText(/show percentages/i))
+    await user.click(screen.getByRole('button', { name: /show percentages/i }))
 
     // The confirm dialog is a true modal (Radix hides the rest of the page
     // from the accessibility tree while it's open), so the switch behind it
     // is found by id, not by an accessible query, while the dialog is open.
-    expect(document.getElementById('rankings-show-levels')).toBeDisabled()
-    resolveUpdate({ rankings_visible: true, rankings_show_counts: false, rankings_show_levels: true })
+    expect(document.getElementById('rankings-show-percent')).toBeDisabled()
+    resolveUpdate({ rankings_visible: true, rankings_show_counts: false, rankings_show_percent: true })
   })
 
   it('has no accessibility violations once settings have loaded', async () => {

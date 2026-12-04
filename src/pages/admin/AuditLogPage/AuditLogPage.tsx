@@ -26,7 +26,7 @@ function DetailsCell({ details }: { details: Record<string, unknown> | null }) {
   return (
     <details>
       <summary className="cursor-pointer text-primary">View</summary>
-      <pre className="mt-2 max-w-xs overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap break-words">
+      <pre className="mt-2 max-w-xs overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap wrap-break-word">
         {JSON.stringify(sanitizeDetails(details), null, 2)}
       </pre>
     </details>

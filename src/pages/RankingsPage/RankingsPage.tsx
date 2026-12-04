@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/app/PageContainer/PageContainer'
+import { PageBand } from '@/components/app/PageBand/PageBand'
 import { FormField } from '@/components/app/FormField/FormField'
 import { ErrorState } from '@/components/app/ErrorState/ErrorState'
 import { RankBadge } from '@/components/app/RankBadge/RankBadge'
@@ -71,15 +72,11 @@ function votesByCode(data: RankingsResponse | null): Map<string, number> | null 
   return map
 }
 
-// Text labels carry the meaning for a standing bar -- the bar itself is
-// aria-hidden. Never the level number or a percentage, only these fixed
-// phrases, so the page can't be made to leak a vote count through wording.
-function labelForLevel(level: number): string {
-  if (level >= 20) return 'Leading'
-  if (level >= 17) return 'Very close to the leader'
-  if (level >= 12) return 'Close behind'
-  if (level >= 6) return 'Behind'
-  return 'Far behind'
+// The highest percent in a category -- used to pick which nominee's bar
+// gets the leader (amber) colour. Zero when nobody has a percent yet, so
+// no bar is coloured as leader while every share is 0%.
+function maxPercent(category: RankingCategory): number {
+  return Math.max(0, ...category.nominees.map((nominee) => nominee.percent ?? 0))
 }
 
 function prefersReducedMotion(): boolean {
@@ -91,8 +88,8 @@ function NomineeRow({
   tied,
   query,
   showCounts,
-  showLevels,
-  categoryLevelsReady,
+  showPercent,
+  isLeader,
   maxVotes,
   highlighted,
 }: {
@@ -100,17 +97,15 @@ function NomineeRow({
   tied: boolean
   query: string
   showCounts: boolean
-  showLevels: boolean
-  categoryLevelsReady: boolean
+  showPercent: boolean
+  isLeader: boolean
   maxVotes: number
   highlighted: boolean
 }) {
   // The server is the only source of truth for whether a count exists --
   // a nominee missing "votes" shows no count even when show_counts is true.
   const hasVotes = showCounts && nominee.votes !== undefined
-  // An exact count always wins -- a nominee with "votes" keeps its exact
-  // bar and number and never also gets a standing bar.
-  const hasStandingBar = !hasVotes && showLevels && categoryLevelsReady && nominee.level !== undefined
+  const hasPercentBar = showPercent && nominee.percent !== undefined
 
   return (
     <li
@@ -122,19 +117,32 @@ function NomineeRow({
     >
       <RankBadge rank={nominee.rank} tied={tied} />
       <NomineeAvatar name={nominee.full_name} />
-      <span className="flex min-w-0 flex-col gap-1 font-semibold break-words text-foreground">
+      <span className="flex min-w-0 flex-col gap-1 font-semibold wrap-break-word text-foreground">
         {highlight(nominee.full_name, query)}
-        {hasStandingBar && (
-          <span className="flex flex-wrap items-center gap-2 font-normal">
-            <ProportionBar value={nominee.level! / 20} className="w-16" />
-            <span className="min-w-[120px] text-xs font-semibold text-muted-foreground">
-              {labelForLevel(nominee.level!)}
+        {hasPercentBar && (
+          <span
+            className="flex items-center gap-2 font-normal"
+            aria-label={`Share of votes: ${nominee.percent} percent`}
+          >
+            <ProportionBar
+              value={nominee.percent! / 100}
+              tone={isLeader ? 'leader' : 'primary'}
+              track="tint"
+              className="min-w-0 flex-1"
+            />
+            <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums text-muted-foreground" aria-hidden="true">
+              {nominee.percent}%
             </span>
+            {hasVotes && (
+              <span className="shrink-0 text-xs text-muted-foreground" aria-hidden="true">
+                ({NUMBER_FORMAT.format(nominee.votes!)})
+              </span>
+            )}
           </span>
         )}
       </span>
-      <span className="flex flex-shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
-        {hasVotes && (
+      <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+        {hasVotes && !hasPercentBar && (
           <span className="flex items-center gap-2">
             <span className="text-sm font-bold tabular-nums text-foreground">
               {NUMBER_FORMAT.format(nominee.votes!)} {nominee.votes === 1 ? 'vote' : 'votes'}
@@ -142,9 +150,9 @@ function NomineeRow({
             <ProportionBar value={maxVotes > 0 ? nominee.votes! / maxVotes : 0} className="w-12" />
           </span>
         )}
-        <span className="flex flex-shrink-0 items-center gap-2">
-          <CodePill code={highlight(nominee.code, query)} />
-          <CopyButton text={nominee.code} />
+        <span className="flex shrink-0 items-center gap-2">
+          <CodePill code={highlight(nominee.code, query)} copyText={nominee.code} />
+          <CopyButton text={nominee.code} className="hidden sm:inline-flex" />
         </span>
       </span>
     </li>
@@ -156,7 +164,7 @@ function CategoryCard({
   open,
   query,
   showCounts,
-  showLevels,
+  showPercent,
   highlightedCodes,
   onToggle,
 }: {
@@ -164,7 +172,7 @@ function CategoryCard({
   open: boolean
   query: string
   showCounts: boolean
-  showLevels: boolean
+  showPercent: boolean
   highlightedCodes: Set<string>
   onToggle: () => void
 }) {
@@ -173,7 +181,7 @@ function CategoryCard({
   const panelId = `category-panel-${category.id}`
   const count = category.nominees.length
   const maxVotes = Math.max(0, ...category.nominees.map((nominee) => nominee.votes ?? 0))
-  const categoryLevelsReady = category.levels_ready ?? false
+  const leaderPercent = maxPercent(category)
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm" id={`category-${category.id}`}>
@@ -204,9 +212,6 @@ function CategoryCard({
       >
         <div className="min-h-0 overflow-hidden">
           <div className="border-t border-border p-4">
-            {showLevels && !categoryLevelsReady && (
-              <p className="mb-3 text-sm text-muted-foreground italic">Standing bars appear once voting is under way.</p>
-            )}
             {count === 0 ? (
               <p className="text-muted-foreground">No nominees yet.</p>
             ) : (
@@ -218,8 +223,8 @@ function CategoryCard({
                     tied={ties.has(nominee.rank)}
                     query={query}
                     showCounts={showCounts}
-                    showLevels={showLevels}
-                    categoryLevelsReady={categoryLevelsReady}
+                    showPercent={showPercent}
+                    isLeader={leaderPercent > 0 && nominee.percent === leaderPercent}
                     maxVotes={maxVotes}
                     highlighted={highlightedCodes.has(nominee.code)}
                   />
@@ -254,7 +259,7 @@ export function RankingsPage() {
 
   const categories = useMemo(() => (data?.visible ? data.categories : []), [data])
   const showCounts = data?.visible ? data.show_counts : false
-  const showLevels = data?.visible ? data.show_levels : false
+  const showPercent = data?.visible ? data.show_percent : false
 
   // Highlights a nominee's row for 1.5s when its vote count changes
   // between refreshes. Comparing against the PREVIOUS render's counts
@@ -334,10 +339,10 @@ export function RankingsPage() {
   }
 
   return (
-    <section>
-      <PageContainer className="flex flex-col gap-6 py-12 md:py-20">
-        <h1 className="text-4xl font-semibold tracking-tight text-foreground md:text-5xl">Live rankings</h1>
-
+    <>
+      <PageBand title="Live rankings" />
+      <section className="bg-tint py-12 pt-8 md:py-20 md:pt-14">
+      <PageContainer className="flex flex-col gap-6">
       {loading && (
         <div className="flex flex-col gap-4">
           <CategorySkeleton />
@@ -360,10 +365,8 @@ export function RankingsPage() {
 
       {!loading && !error && data && data.visible && (
         <>
-          <VotingBanner status={status} loading={statusLoading} error={statusError} />
-          <p className="text-sm text-muted-foreground">
-            Rankings update every few minutes and are unofficial until the results are announced.
-          </p>
+          <VotingBanner status={status} loading={statusLoading} error={statusError} ranking={false} />
+          
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
             <div className="flex flex-wrap gap-2">
@@ -377,18 +380,10 @@ export function RankingsPage() {
                 Refresh
               </Button>
             </div>
-            <span className="text-sm whitespace-nowrap text-muted-foreground">
+            <span className="text-xs md:text-sm whitespace-nowrap text-muted-foreground">
               Updated at <GmtTime iso={data.generated_at} />
             </span>
           </div>
-          {showCounts && (
-            <p className="text-sm text-muted-foreground">Vote counts are live and unofficial until the results are announced.</p>
-          )}
-          {showLevels && (
-            <p className="text-sm text-muted-foreground">
-              Bars show how close each nominee is to the leader. A full bar is the leader.
-            </p>
-          )}
           {refreshFailed && <p className="text-sm text-warning">Could not refresh. Showing the last update.</p>}
 
           <FormField id="rankings-search" label="Search nominee or code">
@@ -401,6 +396,8 @@ export function RankingsPage() {
             <p className="text-muted-foreground">No matches.</p>
           ) : (
             <div className="flex flex-col gap-4">
+              {/* SCORING-NOTE: rankings caption -- only when percentages are shown */}
+              {/* {showPercent && <p className="text-xs text-muted-foreground">Public vote share</p>} */}
               {visibleCategories.map((category) => (
                 <CategoryCard
                   key={category.id}
@@ -408,7 +405,7 @@ export function RankingsPage() {
                   open={isOpen(category.id)}
                   query={isSearching ? trimmedQuery : ''}
                   showCounts={showCounts}
-                  showLevels={showLevels}
+                  showPercent={showPercent}
                   highlightedCodes={highlightedCodes}
                   onToggle={() => toggleCategory(category.id)}
                 />
@@ -418,6 +415,7 @@ export function RankingsPage() {
         </>
       )}
       </PageContainer>
-    </section>
-  )
+      </section>
+    </>
+ )
 }

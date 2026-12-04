@@ -388,24 +388,20 @@ export interface RankingNominee {
   // computed, estimated or defaulted on the frontend: a missing key
   // means no count is shown for that nominee, full stop.
   votes?: number
-  // Present only when show_levels is true AND the nominee's category is
-  // levels_ready -- an integer 0-20, how close this nominee is to its
-  // category leader. Never shown as a number on the public page, only
-  // translated into a standing bar width and a text label.
-  level?: number
+  // Present only when show_percent is true -- an integer 0-100, this
+  // nominee's share of the category's votes. Used exactly as sent: never
+  // computed, estimated or rounded on the frontend.
+  percent?: number
 }
 
 export interface RankingCategory {
   id: number
   name: string
-  // Present only when show_levels is true. Standing bars for this
-  // category's nominees only render once this is true.
-  levels_ready?: boolean
   nominees: RankingNominee[]
 }
 
 export type RankingsResponse =
-  | { visible: true; generated_at: string; show_counts: boolean; show_levels: boolean; categories: RankingCategory[] }
+  | { visible: true; generated_at: string; show_counts: boolean; show_percent: boolean; categories: RankingCategory[] }
   | { visible: false; message: string }
 
 export function getRankings(): Promise<RankingsResponse> {
@@ -420,6 +416,9 @@ export interface TallyNominee {
   full_name: string
   is_active: boolean
   votes: number
+  // The nominee's share of the category's total votes, as a number with
+  // one decimal place (e.g. 37.5). Sent by the server, never recomputed.
+  percent: number
   successful_payments: number
 }
 
@@ -463,7 +462,7 @@ export function getAdminTallies(includeTest: boolean): Promise<AdminTallies> {
 export interface RankingSettings {
   rankings_visible: boolean
   rankings_show_counts: boolean
-  rankings_show_levels: boolean
+  rankings_show_percent: boolean
 }
 
 export function getRankingSettings(): Promise<RankingSettings> {
@@ -473,7 +472,7 @@ export function getRankingSettings(): Promise<RankingSettings> {
 export function updateRankingSettings(input: {
   rankings_visible?: boolean
   rankings_show_counts?: boolean
-  rankings_show_levels?: boolean
+  rankings_show_percent?: boolean
 }): Promise<RankingSettings> {
   return request('/api/admin/ranking-settings', {
     method: 'PATCH',

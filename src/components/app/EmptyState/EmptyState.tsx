@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 
 type EmptyStateProps = {
   message: string
@@ -12,7 +13,7 @@ type EmptyStateProps = {
 export function EmptyState({ message, icon: Icon, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center gap-2 py-8 text-center text-muted-foreground', className)}>
-      {Icon && <Icon aria-hidden="true" className="size-8" />}
+      {Icon && <AppIcon icon={Icon} size="lg" />}
       <p className="text-sm">{message}</p>
     </div>
   )

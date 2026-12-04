@@ -13,6 +13,14 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // For an outline/ghost button sitting on a dark brand-deep/brand-deeper
+        // band, where plain `outline`/`ghost` (built for a light background)
+        // would be invisible. Focus ring is white-ish, not --ring (the green
+        // primary), since --ring would disappear against a dark background.
+        "outline-inverted":
+          "border-on-deep/40 bg-transparent text-on-deep hover:bg-on-deep/10 aria-expanded:bg-on-deep/10 focus-visible:border-on-deep focus-visible:ring-on-deep/50",
+        "ghost-inverted":
+          "border-transparent text-on-deep hover:bg-on-deep/10 aria-expanded:bg-on-deep/10 focus-visible:border-on-deep focus-visible:ring-on-deep/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

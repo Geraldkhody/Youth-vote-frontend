@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import {
   getNominees,
   getNominee,
@@ -97,7 +98,7 @@ export function NomineesPage() {
       {selectedCategory && (
         <>
           <Button variant="secondary" size="sm" className="self-start" onClick={() => setSelectedCategory(null)}>
-            <ArrowLeftIcon aria-hidden="true" />
+            <AppIcon icon={ArrowLeftIcon} size="sm" />
             Back to categories
           </Button>
 

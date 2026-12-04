@@ -33,6 +33,12 @@ A parish youth awards system. Public users nominate people for award categories 
 - Never log a phone number or an auth token with `console.*`.
 - Tests run from inside `frontend/`: `npm test` (which runs `vitest run`).
 
+## Working rules
+
+- Do NOT write new tests. Do NOT run `npm run verify`. Edit existing tests only if they break, and then change the minimum.
+- Keep command output short (pipe long output through `tail -n 20`). Do not re-read files already known.
+- Run `npm run build` while working and `npm test` once at the very end (report pass/fail counts only).
+
 ## Commands
 
 - Install: `npm install` (from `frontend/`)

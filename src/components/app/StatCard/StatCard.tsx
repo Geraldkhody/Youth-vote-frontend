@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 
 type StatCardProps = {
   label: string
@@ -19,7 +20,11 @@ export function StatCard({ label, value, caption, icon: Icon, className }: StatC
     <div className={cn('flex flex-col gap-1 rounded-lg border border-border bg-card p-4', className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{label}</p>
-        {Icon && <Icon aria-hidden="true" className="size-4 text-muted-foreground" />}
+        {Icon && (
+          <div className="flex size-10 items-center justify-center rounded-full bg-accent">
+            <AppIcon icon={Icon} size="md" className="text-accent-foreground" />
+          </div>
+        )}
       </div>
       <p className="text-2xl font-semibold tabular-nums text-foreground">{value}</p>
       {caption && <p className="text-xs text-muted-foreground">{caption}</p>}

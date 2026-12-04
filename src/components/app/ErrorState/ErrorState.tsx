@@ -1,6 +1,7 @@
 import { AlertCircleIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 
 type ErrorStateProps = {
   message: string
@@ -13,7 +14,7 @@ type ErrorStateProps = {
 export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
   return (
     <div className={cn('flex flex-col items-center gap-3 py-8 text-center', className)}>
-      <AlertCircleIcon aria-hidden="true" className="size-8 text-destructive" />
+      <AppIcon icon={AlertCircleIcon} size="lg" className="text-destructive" />
       <p role="alert" className="text-sm text-muted-foreground">
         {message}
       </p>

@@ -24,8 +24,8 @@ const BASE_TALLIES = {
       successful_payments: 10,
       vote_amount_cedis: 'GH₵10.00',
       nominees: [
-        { rank: 1, code: 'A10', full_name: 'Jane Doe', is_active: true, votes: 8, successful_payments: 7 },
-        { rank: 2, code: 'A11', full_name: 'John Smith', is_active: false, votes: 4, successful_payments: 3 },
+        { rank: 1, code: 'A10', full_name: 'Jane Doe', is_active: true, votes: 8, percent: 66.7, successful_payments: 7 },
+        { rank: 2, code: 'A11', full_name: 'John Smith', is_active: false, votes: 4, percent: 33.3, successful_payments: 3 },
       ],
     },
     {
@@ -36,7 +36,7 @@ const BASE_TALLIES = {
       total_votes: 5,
       successful_payments: 5,
       vote_amount_cedis: 'GH₵5.00',
-      nominees: [{ rank: 1, code: 'B10', full_name: 'Sam Lee', is_active: true, votes: 5, successful_payments: 5 }],
+      nominees: [{ rank: 1, code: 'B10', full_name: 'Sam Lee', is_active: true, votes: 5, percent: 100, successful_payments: 5 }],
     },
   ],
   totals: {
@@ -241,9 +241,9 @@ describe('TalliesPage', () => {
         {
           ...BASE_TALLIES.categories[0],
           nominees: [
-            { rank: 1, code: 'A10', full_name: 'Jane Doe', is_active: true, votes: 8, successful_payments: 7 },
-            { rank: 1, code: 'A11', full_name: 'Jess Row', is_active: false, votes: 8, successful_payments: 2 },
-            { rank: 3, code: 'A12', full_name: 'Sam Row', is_active: true, votes: 1, successful_payments: 1 },
+            { rank: 1, code: 'A10', full_name: 'Jane Doe', is_active: true, votes: 8, percent: 47.1, successful_payments: 7 },
+            { rank: 1, code: 'A11', full_name: 'Jess Row', is_active: false, votes: 8, percent: 47.1, successful_payments: 2 },
+            { rank: 3, code: 'A12', full_name: 'Sam Row', is_active: true, votes: 1, percent: 5.9, successful_payments: 1 },
           ],
         },
       ],

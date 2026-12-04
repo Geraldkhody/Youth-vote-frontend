@@ -5,6 +5,7 @@ import { EVENT_NAME } from '../../config'
 import { useNominationStatus } from '../../hooks/useNominationStatus'
 import { Button } from '../ui/button'
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import { cn } from '@/lib/utils'
 
 const NAV_LINKS = [
@@ -12,7 +13,6 @@ const NAV_LINKS = [
   { to: '/vote', label: 'Vote' },
   { to: '/rankings', label: 'Rankings' },
   { to: '/results', label: 'Results' },
-  { to: '/faq', label: 'FAQ' },
 ]
 
 // Sticky header shown on every public page (via PublicLayout). Admin pages
@@ -37,8 +37,8 @@ export function PublicHeader() {
     )
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur supports-backdrop-filter:bg-background/70">
-      <div className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/85 backdrop-blur supports-backdrop-filter:bg-card/70">
+      <div className="mx-auto flex h-16 w-full max-w-275 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="truncate text-lg font-semibold text-foreground">
           {EVENT_NAME}
         </Link>
@@ -49,11 +49,12 @@ export function PublicHeader() {
               {link.label}
             </NavLink>
           ))}
+
           <Link to="/admin/login" className="text-sm font-medium text-muted-foreground hover:text-foreground">
             Admin
           </Link>
           {nominationsClosed ? (
-            <span className="text-sm font-medium text-muted-foreground">Nominations closed</span>
+            ""
           ) : (
             <Button asChild>
               <Link to="/nominate">Nominate</Link>
@@ -71,7 +72,7 @@ export function PublicHeader() {
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
             >
-              <MenuIcon aria-hidden="true" />
+              <AppIcon icon={MenuIcon} size="sm" />
             </Button>
           </SheetTrigger>
           <SheetContent id="mobile-menu" side="right" className="w-3/4">
@@ -86,6 +87,9 @@ export function PublicHeader() {
                   </NavLink>
                 </SheetClose>
               ))}
+              <SheetClose asChild>
+
+              </SheetClose>
               <SheetClose asChild>
                 <Link to="/admin/login" className="rounded-md px-2 py-2.5 text-base font-medium text-muted-foreground hover:bg-muted">
                   Admin

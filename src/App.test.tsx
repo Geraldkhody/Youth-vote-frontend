@@ -41,7 +41,7 @@ beforeEach(() => {
   mockedGetCurrentAdmin.mockReset().mockRejectedValue(new Error('not logged in'))
 })
 
-const PUBLIC_ROUTES = ['/', '/nominate', '/categories', '/vote', '/results', '/rankings', '/faq', '/contact']
+const PUBLIC_ROUTES = ['/', '/nominate', '/categories', '/vote', '/results', '/rankings']
 
 describe('App public routes', () => {
   it.each(PUBLIC_ROUTES)('renders exactly one h1 and sets the document title on %s', async (path) => {

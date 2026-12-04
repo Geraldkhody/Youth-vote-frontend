@@ -379,7 +379,7 @@ export function StyleGuidePage() {
         </div>
       </Section>
 
-      <Section title="ProportionBar (standing bar — never a number)">
+      <Section title="ProportionBar (decorative fill — any text goes beside it)">
         <div className="max-w-sm space-y-2">
           <ProportionBar value={0.9} />
           <ProportionBar value={0.4} />

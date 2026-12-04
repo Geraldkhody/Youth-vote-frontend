@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { PublicLayout } from './components/PublicLayout/PublicLayout'
 import { HomePage } from './pages/HomePage/HomePage'
@@ -13,8 +13,6 @@ const CategoryPage = lazy(() => import('./pages/CategoryPage/CategoryPage').then
 const VotePage = lazy(() => import('./pages/VotePage/VotePage').then((m) => ({ default: m.VotePage })))
 const ResultsPage = lazy(() => import('./pages/ResultsPage/ResultsPage').then((m) => ({ default: m.ResultsPage })))
 const RankingsPage = lazy(() => import('./pages/RankingsPage/RankingsPage').then((m) => ({ default: m.RankingsPage })))
-const FaqPage = lazy(() => import('./pages/FaqPage/FaqPage').then((m) => ({ default: m.FaqPage })))
-const ContactPage = lazy(() => import('./pages/ContactPage/ContactPage').then((m) => ({ default: m.ContactPage })))
 
 // The whole admin area is its own lazy chunk group: none of this loads on
 // a public route, and the public bundle never pulls in admin code.
@@ -56,7 +54,7 @@ const StyleGuidePage = import.meta.env.DEV
 
 function NotFound() {
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col items-center gap-4 px-4 py-20 text-center sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-275 flex-col items-center gap-4 px-4 py-20 text-center sm:px-6 lg:px-8">
       <h1 className="text-3xl font-semibold text-foreground">Page not found</h1>
       <p className="text-muted-foreground">We couldn&apos;t find the page you&apos;re looking for.</p>
       <Link to="/" className="font-medium text-primary hover:underline">
@@ -142,22 +140,10 @@ export function App() {
               </Suspense>
             }
           />
-          <Route
-            path="/faq"
-            element={
-              <Suspense fallback={null}>
-                <FaqPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/contact"
-            element={
-              <Suspense fallback={null}>
-                <ContactPage />
-              </Suspense>
-            }
-          />
+          {/* FAQ and Contact were pages; both are now a section on the home
+          page, so an old link to either just lands there. */}
+          <Route path="/faq" element={<Navigate to="/#faq" replace />} />
+          <Route path="/contact" element={<Navigate to="/#faq" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route

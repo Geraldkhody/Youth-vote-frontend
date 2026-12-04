@@ -12,7 +12,7 @@ export function DialCode() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-card p-4">
+    <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-card p-4 mt-3">
       <span className="font-mono text-2xl font-semibold tracking-wide text-foreground">{USSD_CODE}</span>
       <div className="flex items-center gap-2">
         <CopyButton text={USSD_CODE} />

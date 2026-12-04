@@ -9,12 +9,26 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f5f8f2;
+  --background: #EEF3EA;
   --foreground: #14231c;
   --card: #ffffff;
   --card-foreground: #14231c;
   --popover: #ffffff;
   --popover-foreground: #14231c;
+
+  /* A muted-green section background, between --background and --card --
+     used to alternate page sections so the page doesn't read as mostly
+     white. --tint-border is the border colour for things sitting on it. */
+  --tint: #E3EDE0;
+  --tint-border: #C9DAC5;
+
+  /* Deep green "band" surfaces: hero sections, the closing CTA, the
+     footer and the admin sidebar. --on-deep/--on-deep-muted are the only
+     text colours meant to sit on top of them. */
+  --brand-deep: #0F4D36;
+  --brand-deeper: #0A3526;
+  --on-deep: #FFFFFF;
+  --on-deep-muted: #D5E4D8;
 
   --primary: #14684a;
   --primary-foreground: #ffffff;
@@ -79,6 +93,18 @@
   --accent: #1e2a24;
   --accent-foreground: #e9f2ec;
 
+  /* Dark-mode tint sits a step lighter than --background, same direction
+     as --card already does. --brand-deep/--brand-deeper stay deep green
+     but darker than their light-mode values; --on-deep/--on-deep-muted
+     stay near-white since deep bands stay dark in both modes. */
+  --tint: #131f1a;
+  --tint-border: #253129;
+
+  --brand-deep: #0c3e2b;
+  --brand-deeper: #082a1e;
+  --on-deep: #ffffff;
+  --on-deep-muted: #d5e4d8;
+
   --highlight: #e8a33a;
   --highlight-foreground: #14231c;
 
@@ -118,6 +144,12 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-tint: var(--tint);
+  --color-tint-border: var(--tint-border);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-deeper: var(--brand-deeper);
+  --color-on-deep: var(--on-deep);
+  --color-on-deep-muted: var(--on-deep-muted);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-success: var(--success);

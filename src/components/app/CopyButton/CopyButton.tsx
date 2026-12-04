@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { CopyIcon, CheckIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 
 type CopyButtonProps = {
   text: string
@@ -30,7 +31,7 @@ export function CopyButton({ text, className }: CopyButtonProps) {
 
   return (
     <Button variant="ghost" size="sm" className={className} onClick={handleCopy}>
-      {status === 'copied' ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+      {status === 'copied' ? <AppIcon icon={CheckIcon} size="sm" /> : <AppIcon icon={CopyIcon} size="sm" />}
       {label}
       <span aria-live="polite" className="sr-only">
         {status !== 'idle' ? label : ''}

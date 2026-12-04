@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { PageContainer } from '@/components/app/PageContainer/PageContainer'
+import { PageBand } from '@/components/app/PageBand/PageBand'
 import { FormField } from '@/components/app/FormField/FormField'
 import { GmtTime } from '@/components/app/GmtTime/GmtTime'
 import { useCategories } from '../../hooks/useCategories'
@@ -85,37 +86,45 @@ export function NominatePage() {
 
   if (statusLoading) {
     return (
-      <PageContainer variant="narrow" className="py-12 md:py-20">
-        <p className="text-muted-foreground">Checking nomination status…</p>
-      </PageContainer>
+      <>
+        <PageBand title="Nominate" />
+        <section className="bg-tint py-12 md:py-20">
+          <PageContainer variant="narrow">
+            <p className="text-muted-foreground">Checking nomination status…</p>
+          </PageContainer>
+        </section>
+      </>
     )
   }
 
   if (isClosed) {
     return (
-      <PageContainer variant="narrow" className="py-12 md:py-20">
-        <Card>
-          <CardContent className="flex flex-col gap-3 p-6">
-            <h1 className="text-3xl font-semibold text-foreground">Nominations are closed</h1>
-            <p className="text-muted-foreground">{closedMessage ?? DEFAULT_CLOSED_MESSAGE}</p>
-            <Link to="/" className="font-medium text-primary hover:underline">
-              Back to home
-            </Link>
-          </CardContent>
-        </Card>
-      </PageContainer>
+      <>
+        <PageBand title="Nominations are closed" containerVariant="narrow" />
+        <section className="bg-tint py-12 md:py-20">
+          <PageContainer variant="narrow">
+            <Card>
+              <CardContent className="flex flex-col gap-3 p-6">
+                <p className="text-muted-foreground">{closedMessage ?? DEFAULT_CLOSED_MESSAGE}</p>
+                <Link to="/" className="font-medium text-primary hover:underline">
+                  Back to home
+                </Link>
+              </CardContent>
+            </Card>
+          </PageContainer>
+        </section>
+      </>
     )
   }
 
   return (
-    <PageContainer className="py-12 md:py-20">
+    <>
+      <PageBand title="Nominate someone" description="Fill in the details below. We'll review every nomination before it's published." />
+      <section className="bg-tint py-12 md:py-20">
+        <PageContainer>
       <div className="grid gap-8 md:grid-cols-[1fr_320px]">
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
-            <h1 className="text-3xl font-semibold text-foreground">Nominate someone</h1>
-            <p className="text-muted-foreground">
-              Fill in the details below. We&apos;ll review every nomination before it&apos;s published.
-            </p>
             {nominationStatus?.state === 'closing_scheduled' && nominationStatus.nominations_closes_at && (
               <p className="text-sm text-muted-foreground">
                 Nominations close on <GmtTime iso={nominationStatus.nominations_closes_at} />.
@@ -193,6 +202,8 @@ export function NominatePage() {
           </ul>
         </div>
       </div>
-    </PageContainer>
+        </PageContainer>
+      </section>
+    </>
   )
 }

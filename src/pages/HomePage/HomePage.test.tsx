@@ -100,7 +100,7 @@ describe('HomePage', () => {
     })
     renderHomePage()
 
-    const labels = await screen.findAllByText(/nominations closed/i)
+    const labels = await screen.findAllByText(/nominations are closed/i)
     expect(labels.length).toBeGreaterThan(0)
     labels.forEach((label) => expect(label.tagName).not.toBe('A'))
 

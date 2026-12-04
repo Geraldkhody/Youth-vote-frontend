@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronDownIcon, CircleDollarSignIcon, CreditCardIcon, VoteIcon, CheckCircle2Icon, AlertTriangleIcon } from 'lucide-react'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import { getAdminTallies, ApiError, type AdminTallies, type TallyCategory, type TallyNominee } from '../../../api/client'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { PageHeader } from '@/components/app/PageHeader/PageHeader'
 import { StatCard } from '@/components/app/StatCard/StatCard'
+import { CardAccent } from '@/components/app/CardAccent/CardAccent'
 import { StatusBadge } from '@/components/app/StatusBadge/StatusBadge'
 import { RankBadge } from '@/components/app/RankBadge/RankBadge'
 import { CodePill } from '@/components/app/CodePill/CodePill'
@@ -112,7 +114,10 @@ function NomineeRow({
       </td>
       <td data-label="Votes" className={CELL_CLASS}>
         <span className="flex w-full flex-col items-end gap-1 max-sm:items-end">
-          <span className="tabular-nums">{NUMBER_FORMAT.format(nominee.votes)}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="tabular-nums">{NUMBER_FORMAT.format(nominee.votes)}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">({nominee.percent.toFixed(1)}%)</span>
+          </span>
           <ProportionBar value={percent} className="w-20" />
         </span>
       </td>
@@ -159,9 +164,10 @@ function CategoryCard({
           <span>{NUMBER_FORMAT.format(category.successful_payments)} payments</span>
           <span>{category.vote_amount_cedis}</span>
         </span>
-        <ChevronDownIcon
-          aria-hidden="true"
-          className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+        <AppIcon
+          icon={ChevronDownIcon}
+          size="sm"
+          className={cn('shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
         />
       </button>
 
@@ -401,34 +407,43 @@ export function TalliesPage() {
       {!loading && !error && tallies && (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
-            <StatCard
-              label="Total votes"
-              value={NUMBER_FORMAT.format(tallies.totals.total_votes)}
-              caption="confirmed votes"
-              icon={VoteIcon}
-            />
-            <StatCard
-              label="Successful payments"
-              value={NUMBER_FORMAT.format(tallies.totals.successful_payments)}
-              caption="paid transactions"
-              icon={CreditCardIcon}
-            />
-            <StatCard
-              label="Vote amount"
-              value={tallies.totals.vote_amount_cedis}
-              caption="before Hubtel charges"
-              icon={CircleDollarSignIcon}
-            />
+            <CardAccent>
+              <StatCard
+                label="Total votes"
+                value={NUMBER_FORMAT.format(tallies.totals.total_votes)}
+                caption="confirmed votes"
+                icon={VoteIcon}
+                className="rounded-t-none border-t-0"
+              />
+            </CardAccent>
+            <CardAccent>
+              <StatCard
+                label="Successful payments"
+                value={NUMBER_FORMAT.format(tallies.totals.successful_payments)}
+                caption="paid transactions"
+                icon={CreditCardIcon}
+                className="rounded-t-none border-t-0"
+              />
+            </CardAccent>
+            <CardAccent>
+              <StatCard
+                label="Vote amount"
+                value={tallies.totals.vote_amount_cedis}
+                caption="before Hubtel charges"
+                icon={CircleDollarSignIcon}
+                className="rounded-t-none border-t-0"
+              />
+            </CardAccent>
           </div>
 
           {tallies.integrity.integrity_ok ? (
             <div role="status" className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">
-              <CheckCircle2Icon aria-hidden="true" className="size-4 shrink-0" />
+              <AppIcon icon={CheckCircle2Icon} size="sm" className="shrink-0" />
               <span>All integrity checks passed</span>
             </div>
           ) : (
             <div role="status" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
-              <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
+              <AppIcon icon={AlertTriangleIcon} size="sm" className="shrink-0" />
               <span>
                 Data integrity issues found:{' '}
                 {integrityIssues.map(([key, value], index) => (

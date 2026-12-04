@@ -3,12 +3,14 @@ import { CircleIcon, ClockIcon, PauseIcon, CheckCircle2Icon, BanIcon, type Lucid
 import type { VotingStatus } from '../../api/client'
 import { Alert, AlertDescription } from '../ui/alert'
 import { DialCode } from '../app/DialCode/DialCode'
+import { AppIcon } from '../app/AppIcon/AppIcon'
 import { formatGmt } from '../../utils/formatDateTime'
 
 type VotingBannerProps = {
   status: VotingStatus | null
   loading: boolean
   error: string | null
+  ranking?: boolean
 }
 
 type BannerContent = { icon: LucideIcon; message: ReactNode }
@@ -19,19 +21,18 @@ type BannerContent = { icon: LucideIcon; message: ReactNode }
 // neutral line instead of guessing). role="status" (not the Alert
 // primitive's default role="alert") since this is a routine, polite
 // announcement, not an urgent one.
-export function VotingBanner({ status, loading, error }: VotingBannerProps) {
-  const content = bannerContent(status, loading, error)
-  const Icon = content.icon
+export function VotingBanner({ status, loading, error, ranking }: VotingBannerProps) {
+  const content = bannerContent(status, loading, error, ranking)
 
   return (
     <Alert role="status">
-      <Icon aria-hidden="true" />
+      <AppIcon icon={content.icon} size="sm" />
       <AlertDescription>{content.message}</AlertDescription>
     </Alert>
   )
 }
 
-function bannerContent(status: VotingStatus | null, loading: boolean, error: string | null): BannerContent {
+function bannerContent(status: VotingStatus | null, loading: boolean, error: string | null, ranking: boolean=true): BannerContent {
   if (loading) {
     return { icon: ClockIcon, message: 'Checking voting status…' }
   }
@@ -50,14 +51,14 @@ function bannerContent(status: VotingStatus | null, loading: boolean, error: str
         icon: CheckCircle2Icon,
         message: (
           <>
-            Voting is open. Closes {formatGmt(status.voting_closes_at)}.
-            <DialCode />
+            Voting is open.
+            {ranking && <DialCode />}
           </>
         ),
       }
     case 'paused':
       return { icon: PauseIcon, message: 'Voting is temporarily paused. Please check back soon.' }
     case 'closed':
-      return { icon: CircleIcon, message: 'Voting has closed. Thank you for taking part.' }
+      return { icon: CircleIcon, message: 'Voting has closed.' }
   }
 }

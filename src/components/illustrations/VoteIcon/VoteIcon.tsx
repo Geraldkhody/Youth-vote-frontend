@@ -1,7 +1,21 @@
-// Step icon: a phone with a USSD-style menu, representing Mobile Money voting.
-export function VoteIcon() {
+import { cn } from '@/lib/utils'
+
+type VoteIconProps = {
+  className?: string
+}
+
+// Step icon: a phone with a USSD-style menu, representing Mobile Money
+// voting. `size-8` (32px) is the default so it can't grow to fill its
+// container; pass `className` to override.
+export function VoteIcon({ className }: VoteIconProps) {
   return (
-    <svg viewBox="0 0 48 48" role="img" aria-label="Vote by mobile money icon" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label="Vote by mobile money icon"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn('size-8', className)}
+    >
       <rect x="14" y="5" width="20" height="38" rx="4" className="fill-primary/15 stroke-primary" strokeWidth="2" />
       <line x1="18" y1="14" x2="30" y2="14" className="stroke-primary" strokeWidth="2" strokeLinecap="round" />
       <line x1="18" y1="20" x2="30" y2="20" className="stroke-primary" strokeWidth="2" strokeLinecap="round" />

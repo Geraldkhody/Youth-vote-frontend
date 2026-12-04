@@ -1,10 +1,14 @@
 import { Link } from 'react-router-dom'
+import { cn } from '@/lib/utils'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PageContainer } from '@/components/app/PageContainer/PageContainer'
+import { PageBand } from '@/components/app/PageBand/PageBand'
 import { SectionHeader } from '@/components/app/SectionHeader/SectionHeader'
 import { DialCode } from '@/components/app/DialCode/DialCode'
+import { CardAccent } from '@/components/app/CardAccent/CardAccent'
+import { NominationsClosedNotice } from '@/components/app/NominationsClosedNotice/NominationsClosedNotice'
 import { useCategories } from '../../hooks/useCategories'
 import { useVotingStatus } from '../../hooks/useVotingStatus'
 import { useNominationStatus } from '../../hooks/useNominationStatus'
@@ -18,8 +22,9 @@ import { CelebrateIcon } from '../../components/illustrations/CelebrateIcon/Cele
 import { StarIcon } from '../../components/illustrations/StarIcon/StarIcon'
 import { UssdIcon } from '../../components/illustrations/UssdIcon/UssdIcon'
 import { ResultsIcon } from '../../components/illustrations/ResultsIcon/ResultsIcon'
-import { EVENT_NAME, EVENT_TAGLINE } from '../../config'
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../config'
 import { buildFaqItems } from '../../data/faq'
+import { ScoringNote } from '../../components/ScoringNote'
 
 const STEPS = [
   { number: '01', Icon: NominateIcon, title: 'Nominate', text: 'Anyone can nominate a young person, for free, through a short form.' },
@@ -39,17 +44,6 @@ const FEATURES = [
 
 const PAYMENT_METHODS = ['MTN MoMo', 'Telecel Cash', 'AT Money']
 
-function NominateCta({ closed, children }: { closed: boolean; children: string }) {
-  if (closed) {
-    return <span className="text-sm font-medium text-muted-foreground">Nominations closed</span>
-  }
-  return (
-    <Button asChild variant="highlight">
-      <Link to="/nominate">{children}</Link>
-    </Button>
-  )
-}
-
 export function HomePage() {
   usePageTitle('Home')
   const { categories, loading, error } = useCategories()
@@ -57,33 +51,62 @@ export function HomePage() {
   const { status: nominationStatus } = useNominationStatus()
   const nominationsClosed = nominationStatus?.state === 'closed'
 
+  // Every "Nominate someone" CTA on this page goes through this one
+  // function, so the closed-state handling can't drift between them. Only
+  // the first call renders the closed notice -- later calls render nothing,
+  // so the page shows exactly one notice even though there are three CTA
+  // sites.
+  let closedNoticeShown = false
+  function renderNominateCta(label: string, className?: string) {
+    if (nominationsClosed) {
+      if (closedNoticeShown) return null
+      closedNoticeShown = true
+      return <NominationsClosedNotice />
+    }
+    return (
+      <Button asChild variant="highlight" className={className}>
+        <Link to="/nominate">{label}</Link>
+      </Button>
+    )
+  }
+
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-primary/10 to-background py-12 md:py-20">
+      {/* Hero -- a deep-green band, so the page doesn't open on white. Text
+      uses text-on-deep/text-on-deep-muted; the secondary button switches to
+      outline-inverted so it stays visible on the dark background. */}
+      <section className="relative overflow-hidden bg-brand-deep py-12 text-on-deep md:py-16">
         <PageContainer className="flex flex-col items-center gap-8 text-center md:flex-row md:text-left">
-          <div className="flex max-w-[640px] flex-col items-center gap-4 md:items-start">
-            <h1 className="text-4xl font-semibold tracking-tight text-foreground md:text-5xl">{EVENT_NAME}</h1>
-            <p className="text-lg leading-relaxed text-muted-foreground">{EVENT_TAGLINE}</p>
-            <div className="flex flex-wrap justify-center gap-3 md:justify-start">
-              <NominateCta closed={nominationsClosed}>Nominate someone</NominateCta>
-              <Button asChild variant="secondary">
+          <div className="flex max-w-160 flex-col items-center gap-4 md:items-start">
+            <h1 className="text-4xl font-semibold tracking-tight text-on-deep md:text-5xl">Holy Spirit Youth Awards</h1>
+            <p className="text-lg leading-relaxed text-on-deep-muted">Celebrating young people who serve, lead and inspire in the parish</p>
+            <div
+              className={cn(
+                'flex w-full flex-col items-center gap-3',
+                nominationsClosed ? 'md:items-start' : 'md:w-auto md:flex-row md:items-center',
+              )}
+            >
+              {renderNominateCta('Nominate someone', 'w-full md:w-auto')}
+              <Button className="w-full md:w-auto" asChild variant="outline-inverted">
                 <Link to="/categories">Browse categories</Link>
               </Button>
             </div>
           </div>
-          <div className="w-full max-w-[420px] flex-1">
+          <div className="w-full max-w-105 flex-1">
             <HeroIllustration />
           </div>
         </PageContainer>
       </section>
+
+      {/* SCORING-NOTE: strip */}
+      <ScoringNote />
 
       <PageContainer className="py-8">
         <VotingBanner status={status} loading={statusLoading} error={statusError} />
       </PageContainer>
 
       {/* Two paths */}
-      <section className="py-12 md:py-20">
+      <section className="bg-background py-12 md:py-20">
         <PageContainer className="grid gap-6 sm:grid-cols-2">
           <Card>
             <CardContent className="flex flex-col gap-3 p-6">
@@ -93,9 +116,7 @@ export function HomePage() {
                 Know a young person who serves, leads or inspires in the parish? Put their name forward in a short
                 form.
               </p>
-              <div>
-                <NominateCta closed={nominationsClosed}>Start a nomination</NominateCta>
-              </div>
+              <div>{renderNominateCta('Start a nomination')}</div>
             </CardContent>
           </Card>
           <Card>
@@ -117,24 +138,26 @@ export function HomePage() {
       </section>
 
       {/* How it works */}
-      <section className="py-12 md:py-20">
+      <section className="bg-background py-12 md:py-20">
         <PageContainer className="flex flex-col gap-10">
           <SectionHeader eyebrow="Process" heading="How it works" support="From nomination to the awards night, in four steps." />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(({ number, Icon, title, text }) => (
-              <div key={title} className="flex flex-col items-center gap-3 text-center">
-                <span className="text-sm font-semibold text-muted-foreground">{number}</span>
-                <Icon />
-                <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-                <p className="text-sm text-muted-foreground">{text}</p>
-              </div>
+              <CardAccent key={title}>
+                <div className="flex flex-col items-center gap-3 border border-t-0 border-border bg-card p-6 text-center">
+                  <span className="text-sm font-semibold text-muted-foreground">{number}</span>
+                  <Icon />
+                  <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+                  <p className="text-sm text-muted-foreground">{text}</p>
+                </div>
+              </CardAccent>
             ))}
           </div>
         </PageContainer>
       </section>
 
       {/* Categories preview */}
-      <section className="py-12 md:py-20">
+      <section className="bg-tint py-12 md:py-20">
         <PageContainer className="flex flex-col gap-10">
           <SectionHeader eyebrow="Awards" heading="Categories" support="Browse the categories open for nomination and voting." />
           {loading && <p className="text-center text-muted-foreground">Loading categories…</p>}
@@ -149,14 +172,16 @@ export function HomePage() {
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {categories.slice(0, 6).map((category) => (
                   <Link key={category.id} to={`/categories/${category.id}`} className="block">
-                    <Card className="h-full transition-shadow hover:shadow-md">
-                      <CardContent className="flex flex-col gap-2 p-6">
-                        <h3 className="text-lg font-semibold text-foreground">{category.name}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          {category.description ?? 'See approved nominees in this category.'}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <CardAccent>
+                      <Card className="h-full transition-shadow hover:shadow-md">
+                        <CardContent className="flex flex-col gap-2 p-6">
+                          <h3 className="text-lg font-semibold text-foreground">{category.name}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {category.description ?? 'See approved nominees in this category.'}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    </CardAccent>
                   </Link>
                 ))}
               </div>
@@ -171,7 +196,7 @@ export function HomePage() {
       </section>
 
       {/* Features */}
-      <section className="py-12 md:py-20">
+      <section className="bg-background py-12 md:py-20">
         <PageContainer className="flex flex-col gap-10">
           <SectionHeader eyebrow="Why this works" heading="Built to be simple and fair" />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -187,7 +212,7 @@ export function HomePage() {
       </section>
 
       {/* Ways to vote */}
-      <section className="py-12 md:py-20">
+      <section className="bg-background py-12 md:py-20">
         <PageContainer className="flex flex-col items-center gap-6">
           <h2 className="text-2xl font-semibold text-foreground md:text-3xl">Pay with</h2>
           <div className="flex flex-wrap justify-center gap-3">
@@ -201,47 +226,60 @@ export function HomePage() {
         </PageContainer>
       </section>
 
-      {/* FAQ preview */}
-      <section className="py-12 md:py-20">
-        <PageContainer className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-start">
-          <SectionHeader
-            align="left"
-            eyebrow="FAQ"
-            heading="Questions, answered"
-            support="Everything you need to know about nominating and voting."
-          />
-          <Accordion type="single" collapsible>
-            {buildFaqItems(status?.vote_fee_display ?? 'the live fee shown on the Vote page')
-              .slice(0, 4)
-              .map((item) => (
-                <AccordionItem key={item.question} value={item.question}>
-                  <AccordionTrigger>{item.question}</AccordionTrigger>
-                  <AccordionContent>{item.answer}</AccordionContent>
-                </AccordionItem>
-              ))}
+      {/* FAQ -- full list, plus a "need help?" block. id="faq" is the
+      target for the header/footer FAQ link and the old /faq and /contact
+      redirects; scroll-mt-16 matches the sticky header's h-16 so the
+      section isn't hidden underneath it when scrolled to. */}
+      <section id="faq" className="scroll-mt-16 bg-tint py-12 md:py-20">
+        <PageContainer className="flex flex-col gap-10">
+          <SectionHeader eyebrow="FAQ" heading="Frequently asked questions" support="Everything you need to know about nominating and voting." />
+          <Accordion type="single" collapsible className="max-w-180">
+            {buildFaqItems(status?.vote_fee_display ?? 'the live fee shown on the Vote page').map((item) => (
+              <AccordionItem key={item.question} value={item.question}>
+                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionContent>{item.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
           </Accordion>
+
+          {(SUPPORT_PHONE || SUPPORT_EMAIL) && (
+            <div className="flex max-w-180 flex-col gap-3 border-t border-border pt-8">
+              <h3 className="text-lg font-semibold text-foreground">Need help?</h3>
+              <p className="text-sm text-muted-foreground">
+                Need help with a nomination or a vote? Reach out below, or ask any committee member at your parish.
+              </p>
+              <div className="flex flex-col gap-2">
+                {SUPPORT_PHONE && (
+                  <a href={`tel:${SUPPORT_PHONE}`} className="text-sm font-medium text-primary hover:underline">
+                    {SUPPORT_PHONE}
+                  </a>
+                )}
+                {SUPPORT_EMAIL && (
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm font-medium text-primary hover:underline">
+                    {SUPPORT_EMAIL}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         </PageContainer>
       </section>
 
-      {/* Closing band */}
-      <section className="bg-primary py-12 text-center md:py-20">
-        <PageContainer className="flex flex-col items-center gap-6">
-          <h2 className="max-w-[720px] text-2xl font-semibold text-primary-foreground md:text-3xl">
+      {/* Closing band -- reuses PageBand's deep-band treatment without a
+      `title`, since this isn't a page header and the page already has
+      its own <h1> in the hero above. */}
+      <PageBand className="text-center">
+        <div className="flex w-full flex-col items-center gap-6">
+          <h2 className="max-w-180 text-2xl font-semibold text-on-deep md:text-3xl">
             {!statusLoading && status?.state === 'open'
               ? `Voting is open now — cast your vote for ${status.vote_fee_display} per vote.`
               : nominationsClosed
                 ? 'Check back soon for results.'
                 : 'Nominations are open now. Check the voting status above for when voting opens.'}
           </h2>
-          {nominationsClosed ? (
-            <span className="text-sm font-medium text-primary-foreground/80">Nominations closed</span>
-          ) : (
-            <Button asChild variant="highlight">
-              <Link to="/nominate">Nominate someone</Link>
-            </Button>
-          )}
-        </PageContainer>
-      </section>
+          {renderNominateCta('Nominate someone')}
+        </div>
+      </PageBand>
 
       {/* Statistics and testimonials could go here once there's real data to show. */}
     </>

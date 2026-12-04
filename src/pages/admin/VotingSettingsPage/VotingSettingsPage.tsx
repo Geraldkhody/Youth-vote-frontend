@@ -209,15 +209,15 @@ export function VotingSettingsPage() {
     }
   }
 
-  const [showEnableLevelsDialog, setShowEnableLevelsDialog] = useState(false)
-  const [showDisableLevelsDialog, setShowDisableLevelsDialog] = useState(false)
+  const [showEnablePercentDialog, setShowEnablePercentDialog] = useState(false)
+  const [showDisablePercentDialog, setShowDisablePercentDialog] = useState(false)
 
-  async function handleSetShowLevels(showLevels: boolean) {
+  async function handleSetShowPercent(showPercent: boolean) {
     setRankingsBusy(true)
     try {
-      await updateRankingSettings({ rankings_show_levels: showLevels })
+      await updateRankingSettings({ rankings_show_percent: showPercent })
       notify.success(
-        showLevels ? 'Standing bars are now shown on the public rankings.' : 'Standing bars are now hidden from the public rankings.',
+        showPercent ? 'Percentages are now shown on the public rankings.' : 'Percentages are now hidden from the public rankings.',
       )
       reloadRankingSettings()
     } finally {
@@ -503,28 +503,22 @@ export function VotingSettingsPage() {
             )}
 
             <div className="flex items-center justify-between gap-4">
-              <label htmlFor="rankings-show-levels" className="text-sm font-medium text-foreground">
-                Show standing bars (no vote counts)
+              <label htmlFor="rankings-show-percent" className="text-sm font-medium text-foreground">
+                Show percentages
               </label>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">{rankingSettings.rankings_show_levels ? 'On' : 'Off'}</span>
+                <span className="text-sm text-muted-foreground">{rankingSettings.rankings_show_percent ? 'On' : 'Off'}</span>
                 <Switch
-                  id="rankings-show-levels"
-                  checked={rankingSettings.rankings_show_levels}
+                  id="rankings-show-percent"
+                  checked={rankingSettings.rankings_show_percent}
                   disabled={rankingsBusy}
-                  onCheckedChange={(checked) => (checked ? setShowEnableLevelsDialog(true) : setShowDisableLevelsDialog(true))}
+                  onCheckedChange={(checked) => (checked ? setShowEnablePercentDialog(true) : setShowDisablePercentDialog(true))}
                 />
               </div>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Nominees see how close they are to the leader, but no vote numbers. Bars move in steps and appear once a
-              category leader has enough votes.
-            </p>
-            {rankingSettings.rankings_show_counts && (
-              <p className="text-sm text-muted-foreground">While vote counts are on, exact bars are shown instead.</p>
-            )}
+            <p className="text-sm text-muted-foreground">Public sees each nominee's share of the category's votes.</p>
             {!rankingSettings.rankings_visible && (
-              <p className="text-sm text-muted-foreground">Standing bars have no effect while rankings are hidden.</p>
+              <p className="text-sm text-muted-foreground">Percentages have no effect while rankings are hidden.</p>
             )}
           </CardContent>
         </Card>
@@ -616,22 +610,22 @@ export function VotingSettingsPage() {
       />
 
       <ConfirmDialog
-        open={showEnableLevelsDialog}
-        onOpenChange={setShowEnableLevelsDialog}
-        title="Show standing bars"
-        description="The public will see how close each nominee is to the leader. This reveals relative positions, not vote numbers."
-        confirmLabel="Show standing bars"
-        onConfirm={() => handleSetShowLevels(true)}
+        open={showEnablePercentDialog}
+        onOpenChange={setShowEnablePercentDialog}
+        title="Show percentages"
+        description="The public will see each nominee's share of the category's votes."
+        confirmLabel="Show percentages"
+        onConfirm={() => handleSetShowPercent(true)}
       />
 
       <ConfirmDialog
-        open={showDisableLevelsDialog}
-        onOpenChange={setShowDisableLevelsDialog}
-        title="Hide standing bars"
-        description="Standing bars disappear from the public page within about a minute."
-        confirmLabel="Hide standing bars"
+        open={showDisablePercentDialog}
+        onOpenChange={setShowDisablePercentDialog}
+        title="Hide percentages"
+        description="Percentages disappear from the public page within about a minute."
+        confirmLabel="Hide percentages"
         variant="destructive"
-        onConfirm={() => handleSetShowLevels(false)}
+        onConfirm={() => handleSetShowPercent(false)}
       />
     </div>
   )

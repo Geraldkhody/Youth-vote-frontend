@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import { useAuthContext } from '../../../context/AuthContext'
 import { ApiError } from '../../../api/client'
 import { EVENT_NAME } from '../../../config'
@@ -36,11 +37,11 @@ export function LoginPage() {
   }
 
   return (
-    <PageContainer variant="narrow" className="flex min-h-screen items-center bg-accent/30 py-10">
+    <PageContainer variant="narrow" className="flex min-h-screen items-center bg-brand-deep py-10">
       <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
         <div className="text-center">
-          <h1 className="text-xl font-semibold text-foreground">{EVENT_NAME}</h1>
-          <p className="text-sm text-muted-foreground">Admin dashboard</p>
+          <h1 className="text-xl font-semibold text-on-deep">{EVENT_NAME}</h1>
+          <p className="text-sm text-on-deep-muted">Admin dashboard</p>
         </div>
 
         <Card>
@@ -82,13 +83,20 @@ export function LoginPage() {
                   className="absolute bottom-0 right-0 h-10 w-10"
                   onClick={() => setShowPassword((v) => !v)}
                 >
-                  {showPassword ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+                  {showPassword ? <AppIcon icon={EyeOffIcon} size="sm" /> : <AppIcon icon={EyeIcon} size="sm" />}
                 </Button>
               </div>
 
               <Button type="submit" disabled={submitting} aria-label={submitting ? 'Logging in' : undefined} className="w-full">
                 {submitting && (
-                  <Loader2Icon role="status" aria-label="Working" className="animate-spin motion-reduce:animate-none" />
+                  <AppIcon
+                    icon={Loader2Icon}
+                    size="sm"
+                    aria-hidden={undefined}
+                    role="status"
+                    aria-label="Working"
+                    className="animate-spin motion-reduce:animate-none"
+                  />
                 )}
                 Log in
               </Button>

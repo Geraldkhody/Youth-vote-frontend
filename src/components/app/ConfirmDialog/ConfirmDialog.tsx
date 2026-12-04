@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Loader2Icon } from 'lucide-react'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -118,7 +119,14 @@ export function ConfirmDialog({
             onClick={handleConfirm}
           >
             {pending && (
-              <Loader2Icon role="status" aria-label="Working" className="animate-spin motion-reduce:animate-none" />
+              <AppIcon
+                icon={Loader2Icon}
+                size="sm"
+                aria-hidden={undefined}
+                role="status"
+                aria-label="Working"
+                className="animate-spin motion-reduce:animate-none"
+              />
             )}
             {confirmLabel}
           </Button>

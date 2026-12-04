@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangleIcon } from 'lucide-react'
+import { AppIcon } from '@/components/app/AppIcon/AppIcon'
 import { getTransactions, ApiError, type TransactionSummary, type TransactionStatus } from '../../../api/client'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { PageHeader } from '@/components/app/PageHeader/PageHeader'
@@ -131,7 +132,7 @@ export function TransactionsPage() {
       cell: (t) =>
         t.needs_review ? (
           <span className="flex items-center gap-1.5 text-destructive">
-            <AlertTriangleIcon aria-hidden="true" className="size-4" />
+            <AppIcon icon={AlertTriangleIcon} size="sm" />
             <span className="flex flex-col">
               <span>Needs review</span>
               {t.review_reason && <span className="text-xs text-muted-foreground">{t.review_reason}</span>}
