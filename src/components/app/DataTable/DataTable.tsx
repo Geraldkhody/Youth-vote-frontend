@@ -9,6 +9,8 @@ export type DataTableColumn<T> = {
   align?: 'left' | 'right' | 'center'
   /** Label shown in the stacked mobile-card view; defaults to `header`. */
   mobileLabel?: string
+  /** Wrap long content to fit the column instead of forcing the table to scroll. */
+  wrap?: boolean
 }
 
 type DataTableProps<T> = {
@@ -40,7 +42,7 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   return (
-    <div className={cn('w-full', className)}>
+    <div className={cn('w-full overflow-x-auto', className)}>
       <table className="w-full caption-bottom text-sm max-sm:block">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 z-10 bg-tint max-sm:hidden">
@@ -90,7 +92,8 @@ export function DataTable<T>({
                     key={col.key}
                     data-label={col.mobileLabel ?? col.header}
                     className={cn(
-                      'p-2 align-middle whitespace-nowrap',
+                      'p-2 align-middle',
+                      col.wrap ? 'wrap-break-word' : 'whitespace-nowrap',
                       ALIGN_CLASS[col.align ?? 'left'],
                       'max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3 max-sm:border-b max-sm:border-border max-sm:py-1.5 max-sm:text-right max-sm:whitespace-normal max-sm:last:border-0',
                       'max-sm:before:content-[attr(data-label)] max-sm:before:text-left max-sm:before:font-medium max-sm:before:text-muted-foreground'

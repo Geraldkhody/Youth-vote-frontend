@@ -44,7 +44,7 @@ export function CategoriesPage() {
   const columns: DataTableColumn<Category>[] = [
     { key: 'letter', header: 'Letter', cell: (c) => <CategoryCell category={c} field="code_letter" /> },
     { key: 'name', header: 'Name', cell: (c) => <CategoryCell category={c} field="name" /> },
-    { key: 'description', header: 'Description', cell: (c) => <CategoryCell category={c} field="description" /> },
+    { key: 'description', header: 'Description', wrap: true, cell: (c) => <CategoryCell category={c} field="description" /> },
     { key: 'status', header: 'Status', cell: (c) => <StatusBadge status={c.is_active ? 'active' : 'inactive'} /> },
     { key: 'actions', header: 'Actions', cell: (c) => <CategoryActions category={c} onChanged={reload} /> },
   ]
