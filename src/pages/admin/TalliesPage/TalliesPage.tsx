@@ -10,7 +10,6 @@ import { CardAccent } from '@/components/app/CardAccent/CardAccent'
 import { StatusBadge } from '@/components/app/StatusBadge/StatusBadge'
 import { RankBadge } from '@/components/app/RankBadge/RankBadge'
 import { CodePill } from '@/components/app/CodePill/CodePill'
-import { CopyButton } from '@/components/app/CopyButton/CopyButton'
 import { ProportionBar } from '@/components/app/ProportionBar/ProportionBar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -101,10 +100,7 @@ function NomineeRow({
         <RankBadge rank={nominee.rank} tied={tied} />
       </td>
       <td data-label="Code" className={CELL_CLASS}>
-        <span className="flex items-center gap-1.5">
-          <CodePill code={nominee.code} />
-          <CopyButton text={nominee.code} />
-        </span>
+        <CodePill code={nominee.code} />
       </td>
       <td data-label="Nominee" className={CELL_CLASS}>
         <span className="flex flex-col">

@@ -37,7 +37,7 @@ export function LoginPage() {
   }
 
   return (
-    <PageContainer variant="narrow" className="flex min-h-screen items-center bg-brand-deep py-10">
+    <PageContainer variant="narrow" className="flex min-h-screen min-w-screen items-center bg-brand-deep py-10">
       <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
         <div className="text-center">
           <h1 className="text-xl font-semibold text-on-deep">{EVENT_NAME}</h1>
