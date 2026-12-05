@@ -20,7 +20,7 @@ export function ProportionBar({ value, className, tone = 'primary', track = 'mut
   return (
     <div
       aria-hidden="true"
-      className={cn('h-2 w-full overflow-hidden rounded-full', track === 'tint' ? 'bg-tint' : 'bg-muted', className)}
+      className={cn('h-1 w-full overflow-hidden rounded-full', track === 'tint' ? 'bg-tint' : 'bg-muted', className)}
     >
       <div
         className={cn(

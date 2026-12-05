@@ -48,7 +48,7 @@ export function CodePill({ code, className, copyText }: CodePillProps) {
       onClick={handleCopy}
       aria-label={copied ? 'Copied' : `Copy code ${copyText}`}
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-mono text-sm',
+        'inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-mono text-xs',
         className
       )}
     >

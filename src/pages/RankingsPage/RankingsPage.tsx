@@ -117,8 +117,26 @@ function NomineeRow({
     >
       <RankBadge rank={nominee.rank} tied={tied} />
       <NomineeAvatar name={nominee.full_name} />
-      <span className="flex min-w-0 flex-col gap-1 font-semibold wrap-break-word text-foreground">
-        {highlight(nominee.full_name, query)}
+      <span className="flex min-w-0 flex-col gap-1 text-sm wrap-break-word text-foreground">
+        <span className='flex justify-between'>
+          {highlight(nominee.full_name, query)}
+          
+          <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            {hasVotes && !hasPercentBar && (
+              <span className="flex items-center gap-2">
+                <span className="text-sm font-bold tabular-nums text-foreground">
+                  {NUMBER_FORMAT.format(nominee.votes!)} {nominee.votes === 1 ? 'vote' : 'votes'}
+                </span>
+                <ProportionBar value={maxVotes > 0 ? nominee.votes! / maxVotes : 0} className="w-12" />
+              </span>
+            )}
+            <span className="flex shrink-0 items-center gap-2">
+              <CodePill code={highlight(nominee.code, query)} copyText={nominee.code} />
+              <CopyButton text={nominee.code} className="hidden sm:inline-flex" />
+            </span>
+          </span>
+        </span>
+
         {hasPercentBar && (
           <span
             className="flex items-center gap-2 font-normal"
@@ -141,20 +159,7 @@ function NomineeRow({
           </span>
         )}
       </span>
-      <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
-        {hasVotes && !hasPercentBar && (
-          <span className="flex items-center gap-2">
-            <span className="text-sm font-bold tabular-nums text-foreground">
-              {NUMBER_FORMAT.format(nominee.votes!)} {nominee.votes === 1 ? 'vote' : 'votes'}
-            </span>
-            <ProportionBar value={maxVotes > 0 ? nominee.votes! / maxVotes : 0} className="w-12" />
-          </span>
-        )}
-        <span className="flex shrink-0 items-center gap-2">
-          <CodePill code={highlight(nominee.code, query)} copyText={nominee.code} />
-          <CopyButton text={nominee.code} className="hidden sm:inline-flex" />
-        </span>
-      </span>
+      
     </li>
   )
 }
